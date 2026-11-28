@@ -211,7 +211,7 @@ function openSheet(id,pre){
   $('fNote').value=w?w.note||'':'';
   $('fShoe').innerHTML=S.shoes.map(function(h){return '<option value="'+h.id+'">'+esc(h.name)+'</option>'}).join('');
   $('fShoe').value=w&&w.shoe?w.shoe:S.shoe;
-  $('sDel').classList.toggle('hide',!w);$('sDel').textContent='Delete workout';$('sGhost').classList.toggle('hide',!w);$('sGhost').textContent=w&&S.ghost===w.id?'Clear ghost':'Make this my ghost';
+  $('sDel').classList.toggle('hide',!w);$('sDel').textContent='Delete workout';$('sDel').dataset.arm='';$('sGhost').classList.toggle('hide',!w);$('sGhost').textContent=w&&S.ghost===w.id?'Clear ghost':'Make this my ghost';
   drawChips();quick(!w);$('sheet').classList.add('on');
 }
 function drawChips(){
@@ -230,6 +230,7 @@ function closeSheet(){$('sheet').classList.remove('on')}
 $('fab').onclick=function(){openSheet()};$('sCancel').onclick=closeSheet;
 $('sheet').onclick=function(e){if(e.target===$('sheet'))closeSheet()};
 $('sSave').onclick=function(){
+  if((+$('fDist').value<0)||(+$('fMin').value<0)||(+$('fSec').value<0)){$('pv').textContent='Distance and time can\u2019t be negative.';return}
   var d=fu(+$('fDist').value||0),s=secs();
   if(!d&&!s){$('pv').textContent='Add a distance or a time first.';return}
   var rec={id:editId||('w'+Date.now()),ts:Date.now(),type:F.type,date:$('fDate').value||today(),dist:d,sec:s,legs:F.legs,br:F.br,note:$('fNote').value.trim(),cont:F.type==='Run'&&F.cont,shoe:F.type==='Run'?$('fShoe').value:'',plan:F.plan||null,splits:F.splits||null,su:F.su||'',cold:!!F.cold,elev:S.u==='mi'?(+$('fElev').value||0)/3.28084:(+$('fElev').value||0)};
@@ -369,7 +370,7 @@ $('auB').onclick=function(){S.au=S.au===0?1:0;save();auUi()};
 function setPh(late){var p=R.ph[R.i];$('timer').className='timer '+p.k;$('phase').textContent=p.l;$('sub').textContent=p.sub;R.tk=-1;R.half=0;if(!late)say(p.l+' for '+sp(p.s))}
 function tick(){var now=Date.now(),gap=now-(R.lt||now);R.lt=now;if(!R.paused)R.el+=(now-R.last)/1000;R.last=now;if(R.paused)return;
   var cum=R.cum,tot=cum[cum.length-1];if(R.el>=tot-.05){R.el=tot;fin(true);return}
-  var late=gap>(window.FMNative?20000:2500),i=R.i;while(i<cum.length-1&&R.el>=cum[i])i++;
+  var late=window.FMNative?false:gap>2500,i=R.i;while(i<cum.length-1&&R.el>=cum[i])i++;
   if(i!==R.i){R.i=i;setPh(late);if(!late&&!AU.act){var k=R.ph[i].k;tones(k==='work'?[660,880]:[600,440])}}
   var p=R.ph[R.i],left=cum[R.i]-R.el,c=Math.ceil(left);
   if(AU.act&&AU.el&&!AU.ok){if(AU.el.currentTime>=0.5&&!AU.el.paused)AU.ok=true;else if(R.el>3.5)auFail('The audio track did not start on this device, so the normal beeps are used instead.')}
@@ -381,9 +382,9 @@ async function lock(){try{if(navigator.wakeLock)R.wake=await navigator.wakeLock.
 function unlock(){try{R.wake&&R.wake.release()}catch(e){}R.wake=null}
 $('go').onclick=function(){
   if(!R.on){unlockAudio();R.pt=PS?PS.type:null;R.ph=phases();R.cum=[];var cs=0;R.ph.forEach(function(p){cs+=p.s;R.cum.push(cs)});R.i=0;R.on=1;R.paused=0;R.el=0;R.last=Date.now();R.lt=R.last;
-    $('go').textContent='Pause';$('stop').classList.remove('hide');$('rst').classList.remove('hide');$('logit').classList.add('hide');$('post').classList.add('hide');setPh();auStart();if(!AU.act)tones([660,880]);lock();gpsStart();R.id=setInterval(tick,250);tick()}
+    $('go').textContent='Pause';$('stop').classList.remove('hide');$('rst').classList.remove('hide');$('logit').classList.add('hide');$('post').classList.add('hide');setPh();auStart();if(!AU.act)tones([660,880]);lock();gpsStart();try{history.pushState({fm:1},'')}catch(e){}R.id=setInterval(tick,250);tick()}
   else if(!R.paused){var t0=Date.now();R.el+=(t0-R.last)/1000;R.last=t0;R.paused=1;auPause();$('go').textContent='Resume';$('sub').textContent='Paused'}
-  else{R.paused=0;R.last=Date.now();R.lt=R.last;auResume();$('go').textContent='Pause';var p=R.ph[R.i];$('sub').textContent=p.sub}
+  else{R.paused=0;R.last=Date.now();R.lt=R.last;GP.last=null;GP.tm=0;auResume();$('go').textContent='Pause';var p=R.ph[R.i];$('sub').textContent=p.sub}
 };
 $('stop').onclick=function(){fin(false)};
 function fin(done){R.full=done;PS=null;clearInterval(R.id);unlock();gpsStop();var wasA=AU.act;auStop();say(done?'Workout complete':'Workout stopped');R.on=0;R.paused=0;if(done&&!wasA)tones([660,880,1100]);
@@ -425,6 +426,7 @@ function guard(wk){var pw=addDays(wk,-7),a=[0,0],b=[0,0];
  g.classList.remove('hide','warn');
  if(r>0.15){g.classList.add('warn');g.innerHTML='<b>Running up '+pct+'% on last week</b><small>Above 15% raises injury risk. Keep the rest of this week easy or take a rest day.</small>'}
  else if(r>0.10){g.classList.add('warn');g.innerHTML='<b>Running up '+pct+'% on last week</b><small>Right at the 10% limit. Ease off for now.</small>'}
+ else if(!a[i])g.innerHTML='<b>New week</b><small>'+f(room)+' '+unit+' keeps you within +10% of last week.</small>';
  else g.innerHTML='<b>Running load is steady ('+(pct>=0?'+':'')+pct+'% vs last week)</b><small>'+f(Math.max(0,room))+' '+unit+' left before you pass +10%.</small>';
 }
 
@@ -452,13 +454,13 @@ function hav(a,b,c,d){var x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180,q=Math.pow(Mat
 $('gps').onclick=function(){if(R.on)return;GP.on=!GP.on;$('gps').textContent=GP.on?'On':'Off';$('gps').classList.toggle('on',!!GP.on)};
 function elNow(){return R.paused||!R.on?R.el:R.el+(Date.now()-R.last)/1000}
 function gpsErr(msg,fatal){$('gpsOut').textContent=msg;if(fatal&&GP.on){GP.on=0;$('gps').textContent='Off';$('gps').classList.remove('on')}}
-function gpsPos(c){if(!GP.on||c.accuracy>30||R.paused||!R.on)return;
-  if(GP.last){var dd=hav(GP.last[0],GP.last[1],c.latitude,c.longitude);if(dd<0.004)return;GP.d+=dd}
-  GP.last=[c.latitude,c.longitude];var u=tu(GP.d),el=elNow();
+function gpsPos(c){if(R.on&&!R.paused)tick();if(!GP.on||c.accuracy>30||R.paused||!R.on)return;var tm=c.time||0;
+  if(GP.last){var dd=hav(GP.last[0],GP.last[1],c.latitude,c.longitude);if(dd<0.004)return;if(tm&&GP.tm&&tm>GP.tm&&dd/((tm-GP.tm)/1000)>0.012)return;GP.d+=dd}
+  GP.last=[c.latitude,c.longitude];GP.tm=tm;var u=tu(GP.d),el=elNow();
   $('gpsOut').textContent=u.toFixed(2)+' '+S.u+(u>0.05?' · '+pace(el,GP.d,S.u)+' /'+S.u:'');
   if(u>=GP.next){var q=Math.round(el/u);say(GP.next+(S.u==='mi'?' mile':' kilometre')+(GP.next>1?'s':'')+'. Average pace '+Math.floor(q/60)+' minutes '+q%60+' seconds.');GP.sp.push(Math.round(el-GP.lt));GP.lt=el;GP.next++}}
-function gpsStart(){GP.d=0;GP.last=null;GP.next=1;GP.sp=[];GP.lt=0;GP.u=S.u;$('gpsOut').textContent='';
- if(window.FMNative){FMNative.start(gpsPos,gpsErr);return}
+function gpsStart(){GP.d=0;GP.last=null;GP.tm=0;GP.next=1;GP.sp=[];GP.lt=0;GP.u=S.u;$('gpsOut').textContent='';
+ if(window.FMNative){FMNative.start(gpsPos,gpsErr,!!GP.on);return}
  if(!GP.on||!navigator.geolocation)return;
  GP.id=navigator.geolocation.watchPosition(function(p){gpsPos(p.coords)},function(e){if(e&&e.code===1)gpsErr('GPS blocked. Allow location for this page.',true);else gpsErr('Looking for a GPS signal\u2026',false)},{enableHighAccuracy:true,maximumAge:2000})}
 function gpsStop(){if(window.FMNative){FMNative.stop()}if(GP.id!=null){try{navigator.geolocation.clearWatch(GP.id)}catch(e){}GP.id=null}}
@@ -505,7 +507,7 @@ function bosses(){var best=0,mx=0;S.w.forEach(function(w){if(w.type==='Run'){if(
  var B2=[['Boss 1: First continuous 1K',best/1],['Boss 2: First continuous 2K',best/2],['Boss 3: 25 minutes moving',mx/1500],['Final boss: Continuous 5K',best/5]];
  $('ms').innerHTML=B2.map(function(b){var p=Math.min(100,b[1]*100);return '<div style="margin:10px 0"><b>'+(p>=100?'✓ ':'')+b[0]+'</b><div class="bar sm"><i style="width:'+p+'%"></i></div><small>'+(p>=100?'Defeated':Math.round(p)+'%')+'</small></div>'}).join('')}
 $('sGhost').onclick=function(){S.ghost=S.ghost===editId?null:editId;save();closeSheet();renderAll()};
-$('rst').onclick=function(){var rb=$('rst');if(R.on&&R.el>=30&&rb.dataset.arm!=='1'){rb.dataset.arm='1';rb.textContent='Discard? Tap again';setTimeout(function(){rb.dataset.arm='';rb.textContent='Reset'},4000);return}rb.dataset.arm='';rb.textContent='Reset';PS=null;clearInterval(R.id);auStop();unlock();gpsStop();try{speechSynthesis.cancel()}catch(e){}R.on=0;R.paused=0;R.el=0;GP.d=0;
+$('rst').onclick=function(){var rb=$('rst');if(R.on&&R.el>=30&&rb.dataset.arm!=='1'){rb.dataset.arm='1';rb.textContent='Discard? Tap again';setTimeout(function(){rb.dataset.arm='';rb.textContent='Reset'},4000);return}rb.dataset.arm='';rb.textContent='Reset';PS=null;clearInterval(R.id);auStop();unlock();gpsStop();try{speechSynthesis.cancel()}catch(e){}try{if(window.FMNative&&FMNative.hush)FMNative.hush()}catch(e){}R.on=0;R.paused=0;R.el=0;GP.d=0;
  $('timer').className='timer';$('phase').textContent='Ready';$('sub').textContent='';$('gpsOut').textContent='';$('fill').style.width='0%';
  $('go').textContent='Start';$('stop').classList.add('hide');$('rst').classList.add('hide');$('logit').classList.add('hide');$('post').classList.add('hide');renderTimerSetup()};
 var CH=['Finish the last 3 minutes at a smooth, relaxed jog','Do 2 extra rounds of calf raises after drills','Run the first round slower than feels natural','Keep your shoulders loose and hands soft for a whole round','Pick a lamp-post, jog to it, then walk to the next one','Breathe in for 3 steps and out for 3 steps for one round','Run tall: imagine a string lifting the top of your head','Finish with 5 minutes of easy walking and stretching'];
@@ -524,26 +526,6 @@ function charts(){var wk=mon(today()),W=[],i;
  else{var P=RR.map(function(w){return w.sec/tu(w.dist)}),lo=Math.min.apply(null,P),hi=Math.max.apply(null,P),rg=hi-lo||1,pts=P.map(function(p,j){return[Math.round(10+j*(300/(P.length-1))),Math.round(15+(p-lo)/rg*75)]});
   h+='<svg viewBox="0 0 320 120" width="100%" role="img" aria-label="Pace trend"><polyline fill="none" stroke-width="2.5" style="stroke:var(--ink)" points="'+pts.map(function(q){return q.join(',')}).join(' ')+'"/>'+pts.map(function(q){return '<circle cx="'+q[0]+'" cy="'+q[1]+'" r="4" style="fill:var(--run);stroke:var(--ink)"/>'}).join('')+'<text x="10" y="114" font-size="10" style="fill:var(--muted)">'+mmss(Math.round(P[0]))+'</text><text x="310" y="114" text-anchor="end" font-size="10" style="fill:var(--muted)">'+mmss(Math.round(P[P.length-1]))+'</text></svg><small>Higher on the chart means faster. Left is the oldest run shown, right is your latest.</small>'}
  $('charts').innerHTML=h}
-
-function planOld(){var c=$('plan'),g=S.goal,h='<h2>5K date planner</h2><div class="two"><input type="date" id="gDate" aria-label="5K target date" value="'+(g||'')+'"><button class="btn" id="gSave" style="flex:0 0 auto;padding:12px 18px">Set</button></div>';
- if(!g)h+='<small style="margin-top:8px">Pick your 5K date and get a week-by-week plan built from your current level.</small>';
- else if(dt(g)<dt(today()))h+='<p class="muted">That date has passed. Pick a new one.</p>';
- else{var rw=mon(g),left=Math.max(1,Math.ceil((dt(g)-dt(today()))/6048e5)),m0=1;
-  S.w.forEach(function(w){if(w.type!=='Run')return;var s=w.cont?w.sec/60:(w.plan?w.plan.work/60:0);if(s>m0)m0=s});
-  var need=0,m=m0;while(m<30&&need<80){m=Math.max(m+1,m*1.15);need++}
-  var Y=Math.min(left,16),rows='';
-  for(var i=1;i<=Y;i++){var ws=addDays(rw,-7*(Y-i)),t,tag='';
-   if(i===Y)t='Race week: your 5K, easy and steady';
-   else{var f=Y>1?(i-1)/(Y-1):1,x=m0+(30-m0)*f;if(i===Y-1&&Y>2){x*=.8;tag=' (taper)'}else if(i%4===0){x*=.8;tag=' (lighter week)'}t='Longest run: '+Math.max(1,Math.round(x))+' min'+tag+'. Plus 2 easy sessions.'}
-   var cur=ws===mon(today()),n=wkStats(ws).n;
-   rows+='<div class="entry" style="'+(cur?'font-weight:800':'')+'"><span>'+dt(ws).toLocaleDateString(undefined,{day:'numeric',month:'short'})+'<small>'+t+'</small></span><span>'+(n>=3?'✓ ':'')+n+'/3</span></div>'}
-  h+='<p style="margin:12px 0 4px">'+(left>=need?'<b>You have enough time.</b> A safe build-up from your level takes about '+need+' weeks and you have '+left+'.':'<b>Tight.</b> A safe build-up from your level takes about '+need+' weeks and you have '+left+'. Consider a later date, or aim to finish with run/walk intervals.')+'</p>';
-  if(left>16)h+='<small>Start the plan in '+(left-16)+' weeks. Until then, keep 3 easy sessions a week.</small>';
-  h+='<div>'+rows+'</div><small style="margin-top:8px">Longest run means one continuous effort. Around 30 minutes at an easy pace is roughly 5K, so shift this if you run slower or faster. Weeks to the left show your workouts logged so far.</small>'}
- c.innerHTML=h;
- $('gSave').onclick=function(){S.goal=$('gDate').value||null;save();plan()}}
-
-
 
 function runS(label,x,T){if(x<10){var r=Math.max(1,Math.round(x)),w=r<3?2:1,n=Math.max(2,Math.ceil(T/(r+w)));return{t:label+': '+r+' min run / '+w+' min walk × '+n,r:r,w:w,n:n}}return{t:label+': '+Math.round(x)+' min continuous, easy pace'}}
 function sess(x,d){var a=[runS('Easy run',x*.7,20)];if(d>=3)a.push({t:'Drills and strength: 10 min (use Form drills)'});if(d>=4)a.push(runS('Easy run',x*.7,20));a.push(runS('Key run',x,Math.max(20,Math.round(x*2))));return a}
@@ -667,6 +649,7 @@ function bindRecap(){var b=$('rcCopy');if(!b)return;b.onclick=function(){var t=r
  b.textContent=ok?'Copied':'Copy failed. Long-press to copy: '+t}}
 function hashGo(){var h=location.hash.slice(1);if(h==='log'){show('log');openSheet()}else if(h==='today'||h==='start')show('today');else if(h==='timer')show('timer')}
 window.addEventListener('hashchange',hashGo);hashGo();
+window.addEventListener('popstate',function(){if(R.on){try{history.pushState({fm:1},'')}catch(e){}toast('Workout still running. Tap Finish to stop it.')}else if($('sheet').classList.contains('on'))closeSheet()});
 
 /* ---------- undo toast ---------- */
 var utm=null;

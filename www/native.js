@@ -43,7 +43,8 @@
         })();
       } catch (e) {}
     },
-    start: function (onPos, onErr) {
+    hush: function () { try { if (TTS && TTS.stop) { var p = TTS.stop(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} },
+    start: function (onPos, onErr, track) {
       want = true;
       if (!BG) { onErr('The background location plugin is missing from this build.', true); return; }
       try {
@@ -56,8 +57,10 @@
         }, function (loc, err) {
           if (err) {
             if (err.code === 'NOT_AUTHORIZED') {
-              onErr('Location is off for First Miles. Allow it in Settings so the workout can keep running with the screen off.', true);
-              try { BG.openSettings(); } catch (e) {}
+              if (track) {
+                onErr('Location is off for First Miles. Allow it in Settings so the workout can keep running with the screen off.', true);
+                try { BG.openSettings(); } catch (e) {}
+              } else onErr('Allow location for First Miles in Settings so the timer keeps running with the screen off.', false);
             } else onErr('Looking for a GPS signal…', false);
             return;
           }
