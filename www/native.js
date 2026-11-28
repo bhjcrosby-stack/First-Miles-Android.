@@ -4,7 +4,26 @@
   var C = window.Capacitor;
   if (!C || !C.isNativePlatform || !C.isNativePlatform() || !C.registerPlugin) return;
   var BG = C.registerPlugin('BackgroundGeolocation'), id = null, want = false;
+  var TTS = C.registerPlugin('TextToSpeech'), HP = C.registerPlugin('Haptics');
   window.FMNative = {
+    say: function (t, cb) {
+      try {
+        var p = TTS.speak({ text: t, lang: navigator.language || 'en-GB', rate: 1.0, volume: 1.0 });
+        if (p && p.then) p.then(function () { if (cb) cb(true); }, function () { if (cb) cb(false); });
+        else if (cb) cb(false);
+      } catch (e) { if (cb) cb(false); }
+    },
+    vibrate: function (pat) {
+      try {
+        var i = 0;
+        (function step() {
+          if (i >= pat.length) return;
+          var d = pat[i], on = (i % 2 === 0); i++;
+          if (on) { var p = HP.vibrate({ duration: d }); if (p && p.catch) p.catch(function () {}); }
+          setTimeout(step, d);
+        })();
+      } catch (e) {}
+    },
     start: function (onPos, onErr) {
       want = true;
       BG.addWatcher({

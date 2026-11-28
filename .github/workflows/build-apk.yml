@@ -24,6 +24,11 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
+      - name: Add the phone voice and vibration plugins (optional)
+        run: |
+          npm install @capacitor/haptics@^7 --legacy-peer-deps || echo "haptics plugin skipped"
+          npm install @capacitor-community/text-to-speech@7 --legacy-peer-deps || echo "text-to-speech plugin skipped"
+
       - name: Create the Android project
         run: npx cap add android
 
@@ -32,6 +37,11 @@ jobs:
 
       - name: Sync the app into Android
         run: npx cap sync android
+
+      - name: Use the same signing key every time (so updates keep your data)
+        run: |
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
 
       - name: Build the APK
         working-directory: android

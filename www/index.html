@@ -85,7 +85,7 @@ textarea{min-height:90px;font-family:ui-monospace,monospace;font-size:.8rem}
     <div class="chips" id="mode"></div>
     <div class="chips" id="presets" style="margin-top:10px"></div>
     <div id="steps" style="margin-top:8px"></div>
-    <small id="tnote" style="margin-top:6px"></small><div class="set"><span>Voice cues</span><span><button class="chip" id="vcTest">Test</button> <button class="chip on" id="vc">On</button></span></div><small id="vcMsg"></small><div class="set"><span>Screen-off cues</span><button class="chip on" id="auB">On</button></div><small id="auMsg">Plays the beeps as an audio track so they keep sounding with the screen locked. Keep your volume up.</small><div class="set"><span>Track with GPS</span><button class="chip" id="gps">Off</button></div><div id="next" class="badge on hide" style="margin-top:12px"></div><button class="chip" id="roll" style="margin-top:12px">Roll a challenge</button><small id="rollOut" style="margin-top:6px;font-weight:700"></small>
+    <small id="tnote" style="margin-top:6px"></small><div class="set"><span>Voice cues</span><span><button class="chip" id="vcTest">Test</button> <button class="chip on" id="vc">On</button></span></div><small id="vcMsg"></small><div class="set"><span>Screen-off cues</span><button class="chip on" id="auB">On</button></div><small id="auMsg">Plays the beeps as an audio track so they keep sounding with the screen locked. Keep your volume up.</small><div class="set"><span>Test all cues</span><button class="chip" id="cueAll">Test</button></div><small id="cueMsg">Plays a beep, vibrates and speaks, then says which of them worked.</small><div class="set"><span>Track with GPS</span><button class="chip" id="gps">Off</button></div><div id="next" class="badge on hide" style="margin-top:12px"></div><button class="chip" id="roll" style="margin-top:12px">Roll a challenge</button><small id="rollOut" style="margin-top:6px;font-weight:700"></small>
   </div>
   <div class="timer" id="timer">
     <div class="phase" id="phase">Ready</div>
@@ -354,9 +354,9 @@ function wavBlob(ph){var sr=4000,tot=0;ph.forEach(function(p){tot+=p.s});var n=M
  var ab=new ArrayBuffer(44+n*2),dv=new DataView(ab);function ws(o,x){for(var i=0;i<x.length;i++)dv.setUint8(o+i,x.charCodeAt(i))}
  ws(0,'RIFF');dv.setUint32(4,36+n*2,true);ws(8,'WAVE');ws(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);ws(36,'data');dv.setUint32(40,n*2,true);new Int16Array(ab,44).set(buf);
  return new Blob([ab],{type:'audio/wav'})}
-function auStart(){AU.act=false;if(S.au===0)return;
- try{var url=URL.createObjectURL(wavBlob(R.ph)),a=new Audio(url);AU.url=url;AU.el=a;a.volume=1;var pr=a.play();AU.act=true;
-  if(pr&&pr.catch)pr.catch(function(){AU.act=false;auMsg('The browser blocked the audio track, so the normal beeps are used instead.')});
+function auStart(){AU.act=false;if(S.au===0||window.FMNative)return;
+ try{var url=URL.createObjectURL(wavBlob(R.ph)),a=new Audio(url);AU.url=url;AU.el=a;AU.ok=false;a.volume=1;a.onerror=function(){auFail('The audio track could not play on this device, so the normal beeps are used instead.')};var pr=a.play();AU.act=true;
+  if(pr&&pr.catch)pr.catch(function(){auFail('The browser blocked the audio track, so the normal beeps are used instead.')});
   if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:'First Miles workout',artist:'Run and walk cues'});
    navigator.mediaSession.setActionHandler('play',function(){if(R.on&&R.paused)$('go').click()});navigator.mediaSession.setActionHandler('pause',function(){if(R.on&&!R.paused)$('go').click()})}
  }catch(e){AU.act=false}}
@@ -369,17 +369,18 @@ $('auB').onclick=function(){S.au=S.au===0?1:0;save();auUi()};
 function setPh(late){var p=R.ph[R.i];$('timer').className='timer '+p.k;$('phase').textContent=p.l;$('sub').textContent=p.sub;R.tk=-1;R.half=0;if(!late)say(p.l+' for '+sp(p.s))}
 function tick(){var now=Date.now(),gap=now-(R.lt||now);R.lt=now;if(!R.paused)R.el+=(now-R.last)/1000;R.last=now;if(R.paused)return;
   var cum=R.cum,tot=cum[cum.length-1];if(R.el>=tot-.05){R.el=tot;fin(true);return}
-  var late=gap>2500,i=R.i;while(i<cum.length-1&&R.el>=cum[i])i++;
+  var late=gap>(window.FMNative?20000:2500),i=R.i;while(i<cum.length-1&&R.el>=cum[i])i++;
   if(i!==R.i){R.i=i;setPh(late);if(!late&&!AU.act){var k=R.ph[i].k;tones(k==='work'?[660,880]:[600,440])}}
   var p=R.ph[R.i],left=cum[R.i]-R.el,c=Math.ceil(left);
+  if(AU.act&&AU.el&&!AU.ok){if(AU.el.currentTime>=0.5&&!AU.el.paused)AU.ok=true;else if(R.el>3.5)auFail('The audio track did not start on this device, so the normal beeps are used instead.')}
   if(!AU.act&&c<=3&&c>=1&&c!==R.tk){R.tk=c;beep(1,440)}
   if(!R.half&&p.s>=60&&left<=p.s/2){R.half=1;if(!late){say('Halfway');if(!AU.act)tones([740,740])}}
   $('clock').textContent=mmss(c);$('fill').style.width=(100-left/p.s*100)+'%';
-  if(AU.act&&AU.el&&!AU.el.paused&&Math.abs(AU.el.currentTime-R.el)>1.5){try{AU.el.currentTime=R.el}catch(e){}}}
+  if(AU.act&&AU.el&&AU.ok&&!AU.el.paused&&Math.abs(AU.el.currentTime-R.el)>1.5){try{AU.el.currentTime=R.el}catch(e){}}}
 async function lock(){try{if(navigator.wakeLock)R.wake=await navigator.wakeLock.request('screen')}catch(e){}}
 function unlock(){try{R.wake&&R.wake.release()}catch(e){}R.wake=null}
 $('go').onclick=function(){
-  if(!R.on){R.pt=PS?PS.type:null;R.ph=phases();R.cum=[];var cs=0;R.ph.forEach(function(p){cs+=p.s;R.cum.push(cs)});R.i=0;R.on=1;R.paused=0;R.el=0;R.last=Date.now();R.lt=R.last;
+  if(!R.on){unlockAudio();R.pt=PS?PS.type:null;R.ph=phases();R.cum=[];var cs=0;R.ph.forEach(function(p){cs+=p.s;R.cum.push(cs)});R.i=0;R.on=1;R.paused=0;R.el=0;R.last=Date.now();R.lt=R.last;
     $('go').textContent='Pause';$('stop').classList.remove('hide');$('rst').classList.remove('hide');$('logit').classList.add('hide');$('post').classList.add('hide');setPh();auStart();if(!AU.act)tones([660,880]);lock();gpsStart();R.id=setInterval(tick,250);tick()}
   else if(!R.paused){var t0=Date.now();R.el+=(t0-R.last)/1000;R.last=t0;R.paused=1;auPause();$('go').textContent='Resume';$('sub').textContent='Paused'}
   else{R.paused=0;R.last=Date.now();R.lt=R.last;auResume();$('go').textContent='Pause';var p=R.ph[R.i];$('sub').textContent=p.sub}
@@ -394,8 +395,8 @@ function sp(s){return s%60===0?(s/60)+(s===60?' minute':' minutes'):s+' seconds'
 var V=true;
 function vmsg(t){var e=$('vcMsg');if(e)e.textContent=t}
 try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=function(){}}catch(e){}
-function say(t){if(!V)return;
- if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){vmsg('Voice isn’t supported in this browser. The beeps still work. Try opening the page in Chrome or Safari.');return}
+function bsay(t){
+ if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){vmsg('Voice isn’t supported in this browser. The beeps still work. Try opening the page in Chrome or Safari.');return 'none'}
  try{var ss=window.speechSynthesis,wait=false;ss.resume();if(ss.speaking||ss.pending){ss.cancel();wait=true}
   var u=new SpeechSynthesisUtterance(t);u.lang=navigator.language||'en-GB';u.rate=1;u.volume=1;
   var vs=ss.getVoices();if(vs.length){var v=vs.filter(function(x){return x.lang===u.lang})[0]||vs.filter(function(x){return x.lang.slice(0,2)===u.lang.slice(0,2)})[0];if(v)u.voice=v}
@@ -403,7 +404,16 @@ function say(t){if(!V)return;
   u.onstart=function(){vmsg('')};
   window._u=u;
   if(wait)setTimeout(function(){ss.speak(u)},60);else ss.speak(u)
- }catch(e){vmsg('Voice failed on this device.')}}
+ }catch(e){vmsg('Voice failed on this device.');return 'none'}return 'browser'}
+var lastVoice='';
+function say(t){if(!V)return 'off';
+ if(window.FMNative&&FMNative.say){lastVoice='phone';try{FMNative.say(t,function(ok){if(!ok){lastVoice='browser';bsay(t)}})}catch(e){lastVoice='browser';bsay(t)}return 'phone'}
+ return bsay(t)}
+function unlockAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();var b=ac.createBuffer(1,1,22050),q=ac.createBufferSource();q.buffer=b;q.connect(ac.destination);q.start(0)}catch(e){}}
+function auFail(msg){if(!AU.act)return;AU.act=false;auMsg(msg);unlockAudio();if(R.on&&!R.paused){var k=R.ph[R.i]&&R.ph[R.i].k;tones(k==='rest'?[600,440]:[660,880])}}
+$('cueAll').onclick=function(){unlockAudio();setTimeout(function(){var st=ac?ac.state:'none';tones([660,880]);
+  var vib=(window.FMNative&&FMNative.vibrate)?'phone':(navigator.vibrate?'browser':'no');var sv=V;V=true;var vp=say('Run for 4 minutes');V=sv;
+  $('cueMsg').textContent='Beep: '+(st==='running'?'playing':'blocked ('+st+')')+' \u00b7 Vibrate: '+vib+' \u00b7 Voice: '+vp+' \u00b7 '+(window.FMNative?'Android app':'browser')},150)};
 $('vcTest').onclick=function(){var s=V;V=true;say('Run for 4 minutes');V=s};
 $('vc').onclick=function(){V=!V;$('vc').textContent=V?'On':'Off';$('vc').classList.toggle('on',V);if(V)say('Voice cues on')};
 
@@ -611,7 +621,7 @@ function renderToday(){var el=$('tday'),W=planWeeks(),td=today(),mw=mon(td),h=''
 
 function tones(a){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
  a.forEach(function(f,i){var o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.25;o.type='sine';o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.start(t);o.stop(t+.22)})}catch(e){}
- try{if(navigator.vibrate)navigator.vibrate(a.length>1?[150,80,150]:120)}catch(e){}}
+ try{var pat=a.length>1?[150,80,150]:[120];if(window.FMNative&&FMNative.vibrate)FMNative.vibrate(pat);else if(navigator.vibrate)navigator.vibrate(pat)}catch(e){}}
 function rk(x){var r=0;RK.forEach(function(a,i){if(x>=a[1])r=i});return r}
 function showPost(on){var p=$('post');if(!on){p.classList.add('hide');return}
  p.classList.remove('hide');
