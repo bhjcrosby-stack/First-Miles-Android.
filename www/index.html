@@ -93,7 +93,7 @@ textarea{min-height:90px;font-family:ui-monospace,monospace;font-size:.8rem}
     <div id="sub" style="min-height:1.4em;opacity:.85"></div><div id="gpsOut" style="min-height:1.3em;opacity:.85;font-weight:700"></div>
     <div class="bar"><i id="fill"></i></div>
     <div class="row"><button class="btn" id="go">Start</button><button class="btn alt hide" id="stop">Finish</button><button class="btn alt hide" id="rst">Reset</button></div>
-    <button class="btn alt hide" id="logit" style="width:100%;margin-top:10px">Log this workout</button><div id="post" class="hide" style="margin-top:12px"></div>
+    <button class="btn alt hide" id="skip" style="width:100%;margin-top:10px">Skip</button><button class="btn alt hide" id="logit" style="width:100%;margin-top:10px">Log this workout</button><div id="post" class="hide" style="margin-top:12px"></div>
   </div>
 </section>
 
@@ -367,7 +367,7 @@ function auStop(){AU.act=false;try{if(AU.el){AU.el.pause();AU.el.removeAttribute
  try{if('mediaSession' in navigator){navigator.mediaSession.metadata=null;['play','pause'].forEach(function(x){navigator.mediaSession.setActionHandler(x,null)})}}catch(e){}}
 $('auB').onclick=function(){S.au=S.au===0?1:0;save();auUi()};
 
-function setPh(late){var p=R.ph[R.i];$('timer').className='timer '+p.k;$('phase').textContent=p.l;$('sub').textContent=p.sub;R.tk=-1;R.half=0;if(!late)say(p.l+' for '+sp(p.s))}
+function setPh(late){var p=R.ph[R.i];$('skip').textContent='Skip '+p.l.toLowerCase();$('timer').className='timer '+p.k;$('phase').textContent=p.l;$('sub').textContent=p.sub;R.tk=-1;R.half=0;if(!late)say(p.l+' for '+sp(p.s))}
 function tick(){var now=Date.now(),gap=now-(R.lt||now);R.lt=now;if(!R.paused)R.el+=(now-R.last)/1000;R.last=now;if(R.paused)return;
   var cum=R.cum,tot=cum[cum.length-1];if(R.el>=tot-.05){R.el=tot;fin(true);return}
   var late=window.FMNative?false:gap>2500,i=R.i;while(i<cum.length-1&&R.el>=cum[i])i++;
@@ -381,13 +381,14 @@ function tick(){var now=Date.now(),gap=now-(R.lt||now);R.lt=now;if(!R.paused)R.e
 async function lock(){try{if(navigator.wakeLock)R.wake=await navigator.wakeLock.request('screen')}catch(e){}}
 function unlock(){try{R.wake&&R.wake.release()}catch(e){}R.wake=null}
 $('go').onclick=function(){
-  if(!R.on){unlockAudio();R.pt=PS?PS.type:null;R.ph=phases();R.cum=[];var cs=0;R.ph.forEach(function(p){cs+=p.s;R.cum.push(cs)});R.i=0;R.on=1;R.paused=0;R.el=0;R.last=Date.now();R.lt=R.last;
-    $('go').textContent='Pause';$('stop').classList.remove('hide');$('rst').classList.remove('hide');$('logit').classList.add('hide');$('post').classList.add('hide');setPh();auStart();if(!AU.act)tones([660,880]);lock();gpsStart();try{history.pushState({fm:1},'')}catch(e){}R.id=setInterval(tick,250);tick()}
+  if(!R.on){unlockAudio();R.pt=PS?PS.type:null;R.ph=phases();R.cum=[];var cs=0;R.ph.forEach(function(p){cs+=p.s;R.cum.push(cs)});R.i=0;R.on=1;R.paused=0;R.el=0;R.sk=0;R.last=Date.now();R.lt=R.last;
+    $('go').textContent='Pause';$('stop').classList.remove('hide');$('rst').classList.remove('hide');$('skip').classList.remove('hide');$('logit').classList.add('hide');$('post').classList.add('hide');setPh();auStart();if(!AU.act)tones([660,880]);lock();gpsStart();try{history.pushState({fm:1},'')}catch(e){}R.id=setInterval(tick,250);tick()}
   else if(!R.paused){var t0=Date.now();R.el+=(t0-R.last)/1000;R.last=t0;R.paused=1;auPause();$('go').textContent='Resume';$('sub').textContent='Paused'}
   else{R.paused=0;R.last=Date.now();R.lt=R.last;GP.last=null;GP.tm=0;auResume();$('go').textContent='Pause';var p=R.ph[R.i];$('sub').textContent=p.sub}
 };
 $('stop').onclick=function(){fin(false)};
-function fin(done){R.full=done;PS=null;clearInterval(R.id);unlock();gpsStop();var wasA=AU.act;auStop();say(done?'Workout complete':'Workout stopped');R.on=0;R.paused=0;if(done&&!wasA)tones([660,880,1100]);
+$('skip').onclick=function(){if(!R.on)return;if(R.paused)$('go').click();var p=R.ph[R.i];if(p&&p.k==='work')R.sk=1;R.el=R.cum[R.i];R.last=Date.now();tick()};
+function fin(done){R.full=done&&!R.sk;$('skip').classList.add('hide');PS=null;clearInterval(R.id);unlock();gpsStop();var wasA=AU.act;auStop();say(done?'Workout complete':'Workout stopped');R.on=0;R.paused=0;if(done&&!wasA)tones([660,880,1100]);
   $('timer').className='timer';$('phase').textContent=done?'Nice work':'Stopped';$('clock').textContent=dur(R.el);$('sub').textContent='Time on the clock';$('fill').style.width='0%';
   $('go').textContent='Start again';$('stop').classList.add('hide');$('rst').classList.add('hide');$('logit').classList.add('hide');showPost(R.el>=30)}
 $('logit').onclick=function(){openSheet(null,{type:R.pt||(T.mode==='drill'?'Drills':'Run'),sec:Math.round(R.el),dist:GP.d,splits:GP.sp&&GP.sp.length>1?GP.sp.slice():null,su:GP.u,plan:(!R.pt&&T.mode==='interval'&&R.full)?{work:T.work,rest:T.rest,reps:T.reps}:null})};
@@ -509,7 +510,7 @@ function bosses(){var best=0,mx=0;S.w.forEach(function(w){if(w.type==='Run'){if(
 $('sGhost').onclick=function(){S.ghost=S.ghost===editId?null:editId;save();closeSheet();renderAll()};
 $('rst').onclick=function(){var rb=$('rst');if(R.on&&R.el>=30&&rb.dataset.arm!=='1'){rb.dataset.arm='1';rb.textContent='Discard? Tap again';setTimeout(function(){rb.dataset.arm='';rb.textContent='Reset'},4000);return}rb.dataset.arm='';rb.textContent='Reset';PS=null;clearInterval(R.id);auStop();unlock();gpsStop();try{speechSynthesis.cancel()}catch(e){}try{if(window.FMNative&&FMNative.hush)FMNative.hush()}catch(e){}R.on=0;R.paused=0;R.el=0;GP.d=0;
  $('timer').className='timer';$('phase').textContent='Ready';$('sub').textContent='';$('gpsOut').textContent='';$('fill').style.width='0%';
- $('go').textContent='Start';$('stop').classList.add('hide');$('rst').classList.add('hide');$('logit').classList.add('hide');$('post').classList.add('hide');renderTimerSetup()};
+ $('go').textContent='Start';$('stop').classList.add('hide');$('rst').classList.add('hide');$('skip').classList.add('hide');$('logit').classList.add('hide');$('post').classList.add('hide');renderTimerSetup()};
 var CH=['Finish the last 3 minutes at a smooth, relaxed jog','Do 2 extra rounds of calf raises after drills','Run the first round slower than feels natural','Keep your shoulders loose and hands soft for a whole round','Pick a lamp-post, jog to it, then walk to the next one','Breathe in for 3 steps and out for 3 steps for one round','Run tall: imagine a string lifting the top of your head','Finish with 5 minutes of easy walking and stretching'];
 $('roll').onclick=function(){$('rollOut').textContent=CH[Math.floor(Math.random()*CH.length)]};
 function charts(){var wk=mon(today()),W=[],i;
