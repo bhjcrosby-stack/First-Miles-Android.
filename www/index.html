@@ -23,7 +23,7 @@ h1{font-size:1.4rem;font-weight:800;margin:0;letter-spacing:-.01em}h2{font-size:
 .muted,small{color:var(--muted)}small{display:block}
 .view{display:none}.view.on{display:block}
 .nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
-.nav button{flex:1;background:none;padding:12px 4px;font-weight:700;color:var(--muted);border-radius:12px}
+.nav button{flex:1;background:none;padding:12px 2px;font-size:.9rem;font-weight:700;color:var(--muted);border-radius:12px}
 .nav button.on{color:var(--ink);background:var(--bg)}
 .fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--run);color:var(--run-ink);font-weight:800;font-size:1.05rem;padding:16px 22px;border-radius:30px;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:6}
 .entry{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line);width:100%;background:none;text-align:left}
@@ -100,11 +100,11 @@ details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-
   </div>
 </section>
 
+<section class="view" id="v-plan"><div class="card" id="plan" style="margin-top:0"></div></section>
+
 <section class="view" id="v-goals">
-  <div class="seg" id="gseg" style="margin-bottom:12px"><button data-g="prog" class="on" style="flex:1">Progress</button><button data-g="plan" style="flex:1">Plan</button></div>
   <div class="card" id="xp" style="margin-top:0"></div>
   <div class="card" id="qg"></div>
-  <div class="card" id="plan"></div>
   <div class="card" id="charts"></div>
   <div class="card" id="jr"></div>
   <div class="card"><h2>Road to 5K</h2><small style="margin:-6px 0 6px">Continuous means no walk breaks</small><div id="ms"></div></div>
@@ -130,7 +130,7 @@ details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-
 </main>
 
 <button class="fab" id="fab">+ Log workout</button>
-<nav class="nav" id="nav"><button data-v="today" class="on">Today</button><button data-v="log">Log</button><button data-v="timer">Timer</button><button data-v="goals">Goals</button><button data-v="gear">Gear</button></nav>
+<nav class="nav" id="nav"><button data-v="today" class="on">Today</button><button data-v="plan">Plan</button><button data-v="log">Log</button><button data-v="timer">Timer</button><button data-v="goals">Goals</button><button data-v="gear">Gear</button></nav>
 
 <div id="toast" role="status" aria-live="polite"></div>
 <div class="sheet" id="sheet"><div class="panel">
@@ -667,7 +667,7 @@ function renderToday(){var el=$('tday'),W=planWeeks(),td=today(),mw=mon(td),h=''
  var c=calc(),r=0;RK.forEach(function(x,i){if(c.xp>=x[1])r=i});var n2=RK[r+1],pc=n2?(c.xp-RK[r][1])/(n2[1]-RK[r][1])*100:100;
  h+='<div class="card"><div class="two" style="align-items:center"><b>'+RK[r][0]+'</b><span class="muted" style="text-align:right">'+c.xp+' XP</span></div><div class="bar sm"><i style="width:'+pc+'%"></i></div><small>'+(n2?(n2[1]-c.xp)+' XP to '+n2[0]:'Top rank')+'</small></div>';
  h+=tipHtml();h+=recapHtml();el.innerHTML=h;resumeBind(el);bindRecap();bindTip();raceBind();if(!W)bindOnb();widgetSync();
- function toPlan(){show('goals');gtab('plan')}
+ function toPlan(){show('plan')}
  if($('tPlan'))$('tPlan').onclick=toPlan;if($('tSee'))$('tSee').onclick=toPlan;
  if($('tStart'))$('tStart').onclick=function(){if(R.on){show('timer');return}PS=nxt.s.steps;PS.type=nxt.s.type;show('timer');$('go').click()};
  if($('tMove'))$('tMove').onclick=function(){var b=$('tDays');b.classList.toggle('hide');b.innerHTML=[0,1,2,3,4,5,6].map(function(d){var dd=addDays(nxt.w.ws,d);return '<button class="chip" data-d="'+dd+'">'+dt(dd).toLocaleDateString(undefined,{weekday:'short',day:'numeric'})+'</button>'}).join('');b.querySelectorAll('button').forEach(function(c){c.onclick=function(){S.pov=S.pov||{};S.pov[nxt.s.key]={date:c.dataset.d};save();renderToday();plan()}})};
@@ -703,13 +703,13 @@ function autoLog(f){var typ=R.pt||(T.mode==='drill'?'Drills':'Run'),x0=calc().xp
 function plan(){var P=S.pf=S.pf||{goal:5,days:3,date:S.goal||'',cont:'',built:0},m0=1,c=$('plan');
  if(!P.dsel||P.dsel.length<2)P.dsel=(DAYS[P.days]||DAYS[3]).slice();P.dsel.sort();P.days=P.dsel.length;if(P.lday==null||P.dsel.indexOf(+P.lday)<0)P.lday=P.dsel[P.dsel.length-1];if(!P.aim)P.aim='finish';if(P.built&&!P.st){P.st=mon(today());P.lvl0=startLvl(P);save()}
  S.w.forEach(function(w){if(w.type!=='Run')return;var s=w.cont?w.sec/60:(w.plan?w.plan.work/60:0);if(s>m0)m0=s});
- c.innerHTML='<h2>Plan builder</h2><label class="f" style="margin-top:0">Goal distance</label><div class="chips" id="pG"></div>'+
+ c.innerHTML='<h2>'+(P.built?'Your plan':'Build your plan')+'</h2>'+(P.built?'':'<small style="margin:-6px 0 0">Answer a few questions and get a week-by-week plan that adapts as you go.</small>')+'<div id="pOut"></div><details id="pEd"'+(P.built?'':' open')+' style="margin-top:14px"><summary class="chip" style="display:'+(P.built?'inline-block':'none')+'">Change my plan</summary><label class="f">Goal distance</label><div class="chips" id="pG"></div>'+
   '<label class="f">What do you want to do?</label><div class="chips" id="pA"></div>'+
   '<div id="pT" class="two'+(P.aim==='faster'?'':' hide')+'"><div><label class="f" for="pCur">Current time</label><input type="text" id="pCur" inputmode="numeric" placeholder="mm:ss" value="'+(P.cur?mmss(P.cur):'')+'"></div><div><label class="f" for="pTt">Target time</label><input type="text" id="pTt" inputmode="numeric" placeholder="mm:ss" value="'+(P.tt?mmss(P.tt):'')+'"></div></div>'+
   '<label class="f" for="pC">Longest you can run without stopping (minutes)</label><input type="number" id="pC" inputmode="decimal" min="0" step="0.5" placeholder="From your log: '+Math.round(m0*10)/10+'" value="'+(P.cont||'')+'">'+
   '<label class="f">Run days</label><div class="chips" id="pD"></div><small id="pDm" style="margin-top:6px">'+P.dsel.length+' runs a week</small>'+
   '<label class="f">Long run day</label><div class="chips" id="pL"></div>'+
-  '<label class="f" for="pDate">Goal date (optional)</label><input type="date" id="pDate" value="'+(P.date||'')+'"><button class="btn" id="pGo" style="width:100%;margin-top:14px">Build my plan</button><div id="pOut"></div>';
+  '<label class="f" for="pDate">Goal date (optional)</label><input type="date" id="pDate" value="'+(P.date||'')+'"><button class="btn" id="pGo" style="width:100%;margin-top:14px">'+(P.built?'Rebuild my plan':'Build my plan')+'</button></details>';
  chips($('pG'),[['2','2K'],['5','5K'],['10','10K']],function(){return String(P.goal)},function(v){P.goal=+v});
  chips($('pA'),[['finish','Run it nonstop'],['faster','Get faster']],function(){return P.aim},function(v){P.aim=v;$('pT').classList.toggle('hide',v!=='faster')});
  function dch(){$('pD').innerHTML=DN.map(function(n,i){return '<button type="button" class="chip'+(P.dsel.indexOf(i)>=0?' on':'')+'" data-i="'+i+'">'+n+'</button>'}).join('');
@@ -723,10 +723,10 @@ function plan(){var P=S.pf=S.pf||{goal:5,days:3,date:S.goal||'',cont:'',built:0}
  dch();lch();
  $('pC').oninput=function(){P.cont=$('pC').value};$('pDate').onchange=function(){P.date=$('pDate').value;S.goal=P.date||null};
  $('pCur').oninput=function(){P.cur=parseT($('pCur').value)};$('pTt').oninput=function(){P.tt=parseT($('pTt').value)};
- $('pGo').onclick=function(){P.built=1;P.days=P.dsel.length;P.st=mon(today());P.bd=today();P.lvl0=startLvl(P);S.pov={};save();draw();renderToday()};
+ $('pGo').onclick=function(){P.built=1;P.days=P.dsel.length;P.st=mon(today());P.bd=today();P.lvl0=startLvl(P);S.pov={};save();plan();renderToday();window.scrollTo(0,0)};
  function draw(){var W=planWeeks();if(!W){$('pOut').innerHTML='';return}var M=W.meta,G=P.goal,z=zones(),h='',f=S.u==='mi'?KM:1;
   var ph=[];W.forEach(function(w){var l=ph[ph.length-1];if(l&&l[0]===w.ph)l[1]++;else ph.push([w.ph,1])});
-  h+='<div class="badge" style="margin-top:14px"><b>'+M.Y+' weeks · '+M.dsel.length+' runs a week</b><small>'+M.dsel.map(function(d){return DN[d]}).join(', ')+' · long run on '+DN[M.lday]+'</small><small style="margin-top:4px">'+ph.map(function(p){return p[0]+' '+p[1]+' wk'}).join(' → ')+'</small></div>';
+  h+='<div class="badge" style="margin-top:6px"><b>'+M.Y+' weeks · '+M.dsel.length+' runs a week</b><small>'+M.dsel.map(function(d){return DN[d]}).join(', ')+' · long run on '+DN[M.lday]+'</small><small style="margin-top:4px">'+ph.map(function(p){return p[0]+' '+p[1]+' wk'}).join(' → ')+'</small></div>';
   if(!M.fast)h+='<p style="margin:12px 0 4px">Your longest nonstop run grows from about '+Math.round(M.start)+' min to about '+Math.round(Math.min(M.reach,M.tgt))+' min'+(M.reach>=M.tgt?', enough to run '+G+'K without stopping.':'.')+'</p>';
   else h+='<p style="margin:12px 0 4px">Your long run builds to about '+Math.round(M.reach)+' min, with a speed session most weeks: intervals, tempo and hills in rotation.</p>';
   if(M.hasD&&M.reach<M.tgt)h+='<p class="muted"><b>Goal day will be run/walk.</b> From your level it takes about '+M.need+' weeks to run '+G+'K without stopping, and you have '+M.left+'. On the day you’ll run blocks of about '+Math.round(M.reach)+' min with short walks, which is a perfectly good way to finish.</p>';
@@ -762,7 +762,7 @@ function bindOnb(){chips($('oG'),[['2','2K'],['5','5K'],['10','10K']],function()
  chips($('oL'),[['1','Brand new'],['5','About 5 min'],['10','About 10 min'],['20','20+ min']],function(){return OB.lvl},function(v){OB.lvl=v});
  chips($('oD'),[['2','2'],['3','3'],['4','4']],function(){return String(OB.days)},function(v){OB.days=+v});
  $('oGo').onclick=function(){var dd=(DAYS[OB.days]||DAYS[3]).slice();S.pf={goal:OB.goal,days:OB.days,dsel:dd,lday:dd[dd.length-1],aim:'finish',cont:OB.lvl,date:'',built:1,st:mon(today()),bd:today()};S.pf.lvl0=startLvl(S.pf);save();renderAll();show('today')}}
-function gtab(t){GT=t;document.querySelectorAll('#v-goals > .card').forEach(function(c){c.classList.toggle('gh',(c.id==='plan')!==(t==='plan'))});document.querySelectorAll('#gseg button').forEach(function(b){b.classList.toggle('on',b.dataset.g===t)})}
+function gtab(t){GT=t}
 document.querySelectorAll('#gseg button').forEach(function(b){b.onclick=function(){gtab(b.dataset.g)}});
 
 function xpAt(cut){var s0=S.w;S.w=s0.filter(function(w){return w.date<=cut});var x=calc().xp;S.w=s0;return x}
