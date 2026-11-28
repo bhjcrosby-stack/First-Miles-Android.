@@ -1,13 +1,31 @@
-/* Android app only: runs GPS in a background service so the workout keeps going
-   with the screen off. Does nothing in a normal browser. */
+/* Android app only: background GPS, phone voice and vibration.
+   Does nothing in a normal browser. */
 (function () {
   var C = window.Capacitor;
-  if (!C || !C.isNativePlatform || !C.isNativePlatform() || !C.registerPlugin) return;
-  var BG = C.registerPlugin('BackgroundGeolocation'), id = null, want = false;
-  var TTS = C.registerPlugin('TextToSpeech'), HP = C.registerPlugin('Haptics');
+  var plat = '';
+  try { plat = C && C.getPlatform ? C.getPlatform() : ''; } catch (e) {}
+  window.FMDebug = C
+    ? 'Capacitor found, ' + (plat || 'platform unknown') + ', registerPlugin ' + (C.registerPlugin ? 'yes' : 'no') +
+      ', plugins: ' + (C.Plugins ? Object.keys(C.Plugins).join('/') : 'none')
+    : 'Capacitor not found';
+  var native = false;
+  try { native = !!(C && ((C.isNativePlatform && C.isNativePlatform()) || (plat && plat !== 'web'))); } catch (e) {}
+  if (!native) return;
+
+  // Plain JavaScript pages reach plugins through Capacitor.Plugins; registerPlugin is used when it exists.
+  function plug(n) {
+    try { if (C.registerPlugin) { var p = C.registerPlugin(n); if (p) return p; } } catch (e) {}
+    try { if (C.Plugins && C.Plugins[n]) return C.Plugins[n]; } catch (e) {}
+    return null;
+  }
+  var BG = plug('BackgroundGeolocation'), TTS = plug('TextToSpeech'), HP = plug('Haptics');
+  window.FMDebug += ' · location ' + (BG ? 'ok' : 'missing') + ', voice ' + (TTS ? 'ok' : 'missing') + ', haptics ' + (HP ? 'ok' : 'missing');
+  var id = null, want = false;
+
   window.FMNative = {
     say: function (t, cb) {
       try {
+        if (!TTS) { if (cb) cb(false); return; }
         var p = TTS.speak({ text: t, lang: navigator.language || 'en-GB', rate: 1.0, volume: 1.0 });
         if (p && p.then) p.then(function () { if (cb) cb(true); }, function () { if (cb) cb(false); });
         else if (cb) cb(false);
@@ -15,6 +33,7 @@
     },
     vibrate: function (pat) {
       try {
+        if (!HP) { if (navigator.vibrate) navigator.vibrate(pat); return; }
         var i = 0;
         (function step() {
           if (i >= pat.length) return;
@@ -26,28 +45,31 @@
     },
     start: function (onPos, onErr) {
       want = true;
-      BG.addWatcher({
-        backgroundTitle: 'First Miles',
-        backgroundMessage: 'Workout running',
-        requestPermissions: true,
-        stale: false,
-        distanceFilter: 3
-      }, function (loc, err) {
-        if (err) {
-          if (err.code === 'NOT_AUTHORIZED') {
-            onErr('Location is off for First Miles. Allow it in Settings so the workout can keep running with the screen off.', true);
-            try { BG.openSettings(); } catch (e) {}
-          } else onErr('Looking for a GPS signal\u2026', false);
-          return;
-        }
-        if (loc) onPos(loc);
-      }).then(function (wid) {
-        if (want) id = wid; else BG.removeWatcher({ id: wid });
-      }).catch(function () { onErr('Could not start background location.', true); });
+      if (!BG) { onErr('The background location plugin is missing from this build.', true); return; }
+      try {
+        BG.addWatcher({
+          backgroundTitle: 'First Miles',
+          backgroundMessage: 'Workout running',
+          requestPermissions: true,
+          stale: false,
+          distanceFilter: 3
+        }, function (loc, err) {
+          if (err) {
+            if (err.code === 'NOT_AUTHORIZED') {
+              onErr('Location is off for First Miles. Allow it in Settings so the workout can keep running with the screen off.', true);
+              try { BG.openSettings(); } catch (e) {}
+            } else onErr('Looking for a GPS signal…', false);
+            return;
+          }
+          if (loc) onPos(loc);
+        }).then(function (wid) {
+          if (want) id = wid; else BG.removeWatcher({ id: wid });
+        }).catch(function () { onErr('Could not start background location.', true); });
+      } catch (e) { onErr('Could not start background location.', true); }
     },
     stop: function () {
       want = false;
-      if (id !== null) { var w = id; id = null; BG.removeWatcher({ id: w }).catch(function () {}); }
+      if (id !== null && BG) { var w = id; id = null; BG.removeWatcher({ id: w }).catch(function () {}); }
     }
   };
 })();

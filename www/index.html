@@ -413,7 +413,7 @@ function unlockAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioCo
 function auFail(msg){if(!AU.act)return;AU.act=false;auMsg(msg);unlockAudio();if(R.on&&!R.paused){var k=R.ph[R.i]&&R.ph[R.i].k;tones(k==='rest'?[600,440]:[660,880])}}
 $('cueAll').onclick=function(){unlockAudio();setTimeout(function(){var st=ac?ac.state:'none';tones([660,880]);
   var vib=(window.FMNative&&FMNative.vibrate)?'phone':(navigator.vibrate?'browser':'no');var sv=V;V=true;var vp=say('Run for 4 minutes');V=sv;
-  $('cueMsg').textContent='Beep: '+(st==='running'?'playing':'blocked ('+st+')')+' \u00b7 Vibrate: '+vib+' \u00b7 Voice: '+vp+' \u00b7 '+(window.FMNative?'Android app':'browser')},150)};
+  $('cueMsg').textContent='Beep: '+(st==='running'?'playing':'blocked ('+st+')')+' \u00b7 Vibrate: '+vib+' \u00b7 Voice: '+vp+' \u00b7 '+(window.FMNative?'Android app':'browser')+' \u00b7 '+(window.FMDebug||(window.Capacitor?'native.js did not load':'plain browser'))},150)};
 $('vcTest').onclick=function(){var s=V;V=true;say('Run for 4 minutes');V=s};
 $('vc').onclick=function(){V=!V;$('vc').textContent=V?'On':'Off';$('vc').classList.toggle('on',V);if(V)say('Voice cues on')};
 
