@@ -618,8 +618,10 @@ var WL='';
 function widgetSync(){try{var C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.FMWidget;if(!P||!P.update)return;
  var W=planWeeks(),mw=mon(today()),nx=null;if(W)W.forEach(function(w){var n=wkStats(w.ws).n;w.ss.forEach(function(q){if(q.skipped)return;var d=n>0;if(n>0)n--;if(!nx&&!d&&w.ws>=mw)nx=q})});
  var st=streaks(weekCounts()),last='';S.w.forEach(function(w){if(w.date>last)last=w.date});
+ var pl={};if(W)W.forEach(function(w){if(w.ws===mw)w.ss.forEach(function(q){if(!q.skipped)pl[q.date]=1})});
+ var dys='';for(var di=0;di<7;di++){var dd=addDays(mw,di);dys+=S.w.some(function(w){return w.date===dd})?'x':pl[dd]?'p':'.'}
  var c=calc(),r=rk(c.xp),n2=RK[r+1],pct=n2?Math.round((c.xp-RK[r][1])/(n2[1]-RK[r][1])*100):100;
- var d={streak:st.cur,week:mw,wkN:wkStats(mw).n,wkT:(S.pf&&S.pf.built&&S.pf.days)||3,last:last,nextDate:nx?nx.date:'',nextTitle:nx?nx.t:'',nextMin:nx?nx.min:0,hasPlan:!!W,rank:RK[r][0],xp:c.xp,xpPct:pct,toNext:n2?(n2[1]-c.xp)+' to '+n2[0]:'top rank'};
+ var d={streak:st.cur,week:mw,wkN:wkStats(mw).n,wkT:(S.pf&&S.pf.built&&S.pf.days)||3,last:last,nextDate:nx?nx.date:'',nextTitle:nx?nx.t:'',nextMin:nx?nx.min:0,hasPlan:!!W,rank:RK[r][0],xp:c.xp,xpPct:pct,toNext:n2?(n2[1]-c.xp)+' to '+n2[0]:'top rank',lvl:r+1,days:dys};
  var k=JSON.stringify(d);if(k===WL)return;WL=k;var pr=P.update(d);if(pr&&pr.catch)pr.catch(function(){WL=''})}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'){WL='';widgetSync()}});
 function rk(x){var r=0;RK.forEach(function(a,i){if(x>=a[1])r=i});return r}

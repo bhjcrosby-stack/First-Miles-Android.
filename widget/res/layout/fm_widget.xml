@@ -1,82 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/fm_root"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/fm_widget_bg"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingLeft="16dp"
-    android:paddingTop="12dp"
-    android:paddingRight="12dp"
-    android:paddingBottom="12dp">
+    android:id="@+id/fm_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/fm_widget_bg" android:gravity="center_vertical" android:orientation="horizontal"
+    android:paddingLeft="8dp" android:paddingTop="10dp" android:paddingRight="14dp" android:paddingBottom="10dp">
 
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/fm_top"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:text="First Miles"
-            android:textColor="#22350A"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/fm_head"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:text="Let's go running"
-            android:textColor="#16302A"
-            android:textSize="21sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/fm_sub"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:text="Open First Miles to build your plan"
-            android:textColor="#22350A"
-            android:textSize="14sp" />
-
-        <ProgressBar
-            android:id="@+id/fm_xp"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="6dp"
-            android:layout_marginTop="8dp"
-            android:max="100"
-            android:progress="0"
-            android:progressBackgroundTint="#4D22350A"
-            android:progressTint="#22350A" />
-
-        <TextView
-            android:id="@+id/fm_rank"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="#22350A"
-            android:textSize="11sp" />
+    <LinearLayout android:layout_width="70dp" android:layout_height="wrap_content" android:gravity="center_horizontal" android:orientation="vertical">
+        <ImageView android:id="@+id/fm_flame" android:layout_width="40dp" android:layout_height="40dp" android:src="@drawable/fm_flame_off" />
+        <TextView android:id="@+id/fm_streak" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textColor="#F2F7F4" android:textSize="26sp" android:textStyle="bold" android:includeFontPadding="false" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="week streak" android:textColor="#9FB5AC" android:textSize="10sp" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/fm_mascot"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginLeft="8dp"
-        android:text="🏃"
-        android:textSize="44sp" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginLeft="6dp" android:orientation="vertical">
+        <TextView android:id="@+id/fm_head" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:text="Let's go running" android:textColor="#F2F7F4" android:textSize="18sp" android:textStyle="bold" />
+        <TextView android:id="@+id/fm_sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:text="Open First Miles to build your plan" android:textColor="#9FB5AC" android:textSize="13sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+                <ImageView android:id="@+id/fm_d0" android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/fm_day_none" />
+                <TextView android:id="@+id/fm_l0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="M" android:textColor="#9FB5AC" android:textSize="10sp" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+                <ImageView android:id="@+id/fm_d1" android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/fm_day_none" />
+                <TextView android:id="@+id/fm_l1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="T" android:textColor="#9FB5AC" android:textSize="10sp" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+                <ImageView android:id="@+id/fm_d2" android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/fm_day_none" />
+                <TextView android:id="@+id/fm_l2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="W" android:textColor="#9FB5AC" android:textSize="10sp" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+                <ImageView android:id="@+id/fm_d3" android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/fm_day_none" />
+                <TextView android:id="@+id/fm_l3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="T" android:textColor="#9FB5AC" android:textSize="10sp" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+                <ImageView android:id="@+id/fm_d4" android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/fm_day_none" />
+                <TextView android:id="@+id/fm_l4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="F" android:textColor="#9FB5AC" android:textSize="10sp" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+                <ImageView android:id="@+id/fm_d5" android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/fm_day_none" />
+                <TextView android:id="@+id/fm_l5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="S" android:textColor="#9FB5AC" android:textSize="10sp" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+                <ImageView android:id="@+id/fm_d6" android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/fm_day_none" />
+                <TextView android:id="@+id/fm_l6" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="S" android:textColor="#9FB5AC" android:textSize="10sp" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:gravity="center_vertical" android:orientation="horizontal">
+            <ProgressBar android:id="@+id/fm_xp" style="?android:attr/progressBarStyleHorizontal" android:layout_width="0dp" android:layout_height="6dp" android:layout_weight="1" android:max="100" android:progress="0" android:progressDrawable="@drawable/fm_xp_bar" />
+            <TextView android:id="@+id/fm_lv" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="6dp" android:text="Lv 1" android:textColor="#C6F26B" android:textSize="10sp" android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>

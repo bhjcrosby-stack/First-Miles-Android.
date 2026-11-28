@@ -28,6 +28,8 @@ public class WidgetPlugin extends Plugin {
         e.putInt("xp", call.getInt("xp", 0));
         e.putInt("xpPct", call.getInt("xpPct", 0));
         e.putString("toNext", call.getString("toNext", ""));
+        e.putString("days", call.getString("days", "......."));
+        e.putInt("lvl", call.getInt("lvl", 1));
         e.putBoolean("set", true);
         e.apply();
         FMWidgetProvider.refresh(getContext());
