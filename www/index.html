@@ -452,19 +452,28 @@ function pred(){var b=null;S.w.forEach(function(w){if(w.type==='Run'&&w.dist>=0.
 
 var GP={on:0,id:null,d:0,last:null,next:1};
 function hav(a,b,c,d){var x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180,q=Math.pow(Math.sin(x/2),2)+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.pow(Math.sin(y/2),2);return 12742*Math.asin(Math.sqrt(q))}
-$('gps').onclick=function(){if(R.on)return;GP.on=!GP.on;$('gps').textContent=GP.on?'On':'Off';$('gps').classList.toggle('on',!!GP.on)};
+function gpsPref(){return S.gps!=null?!!S.gps:!!window.FMNative}
+function gpsUi(){if(!R.on)GP.on=gpsPref()?1:0;var b=$('gps');b.textContent=GP.on?'On':'Off';b.classList.toggle('on',!!GP.on)}
+window.addEventListener('load',function(){gpsUi()});
+$('gps').onclick=function(){GP.on=GP.on?0:1;S.gps=GP.on;save();gpsUi();if(!R.on)return;
+ if(GP.on){GP.last=null;GP.tm=0;if(!window.FMNative)bStart();gpsTxt(GP.d>0?'':'Finding your GPS signal…')}
+ else{if(!window.FMNative)bStop();gpsTxt('GPS off')}};
 function elNow(){return R.paused||!R.on?R.el:R.el+(Date.now()-R.last)/1000}
+function gpsTxt(note){var t='';if(GP.d>0||GP.last){var u=tu(GP.d);t=u.toFixed(2)+' '+S.u+(u>0.05?' · '+pace(elNow(),GP.d,S.u)+' /'+S.u:'')}
+ $('gpsOut').textContent=t&&note?t+' · '+note:(t||note||'')}
 function gpsErr(msg,fatal){$('gpsOut').textContent=msg;if(fatal&&GP.on){GP.on=0;$('gps').textContent='Off';$('gps').classList.remove('on')}}
-function gpsPos(c){if(R.on&&!R.paused)tick();if(!GP.on||c.accuracy>30||R.paused||!R.on)return;var tm=c.time||0;
-  if(GP.last){var dd=hav(GP.last[0],GP.last[1],c.latitude,c.longitude);if(dd<0.004)return;if(tm&&GP.tm&&tm>GP.tm&&dd/((tm-GP.tm)/1000)>0.012)return;GP.d+=dd}
-  GP.last=[c.latitude,c.longitude];GP.tm=tm;var u=tu(GP.d),el=elNow();
-  $('gpsOut').textContent=u.toFixed(2)+' '+S.u+(u>0.05?' · '+pace(el,GP.d,S.u)+' /'+S.u:'');
+function gpsPos(c){if(R.on&&!R.paused)tick();if(!GP.on||R.paused||!R.on)return;var ac=c.accuracy,tm=c.time||0;
+  if(ac!=null&&ac>30){gpsTxt(GP.last?'weak GPS signal':ac>=1000?'Your phone is only sharing approximate location. In Settings → Apps → First Miles → Location, turn on Use precise location.':'Weak GPS signal (±'+Math.round(ac)+' m). Head outside, away from tall buildings.');return}
+  if(GP.last){var dd=hav(GP.last[0],GP.last[1],c.latitude,c.longitude);if(dd<0.004){gpsTxt();return}if(tm&&GP.tm&&tm>GP.tm&&dd/((tm-GP.tm)/1000)>0.012)return;GP.d+=dd}
+  GP.last=[c.latitude,c.longitude];GP.tm=tm;gpsTxt();var u=tu(GP.d),el=elNow();
   if(u>=GP.next){var q=Math.round(el/u);say(GP.next+(S.u==='mi'?' mile':' kilometre')+(GP.next>1?'s':'')+'. Average pace '+Math.floor(q/60)+' minutes '+q%60+' seconds.');GP.sp.push(Math.round(el-GP.lt));GP.lt=el;GP.next++}}
-function gpsStart(){GP.d=0;GP.last=null;GP.tm=0;GP.next=1;GP.sp=[];GP.lt=0;GP.u=S.u;$('gpsOut').textContent='';
+function bStart(){if(!navigator.geolocation||GP.id!=null)return;
+ GP.id=navigator.geolocation.watchPosition(function(p){gpsPos(p.coords)},function(e){if(e&&e.code===1)gpsErr('GPS blocked. Allow location for this page.',true);else gpsErr('Looking for a GPS signal…',false)},{enableHighAccuracy:true,maximumAge:2000})}
+function bStop(){if(GP.id!=null){try{navigator.geolocation.clearWatch(GP.id)}catch(e){}GP.id=null}}
+function gpsStart(){GP.d=0;GP.last=null;GP.tm=0;GP.next=1;GP.sp=[];GP.lt=0;GP.u=S.u;$('gpsOut').textContent=GP.on?'Finding your GPS signal…':'';
  if(window.FMNative){FMNative.start(gpsPos,gpsErr,!!GP.on);return}
- if(!GP.on||!navigator.geolocation)return;
- GP.id=navigator.geolocation.watchPosition(function(p){gpsPos(p.coords)},function(e){if(e&&e.code===1)gpsErr('GPS blocked. Allow location for this page.',true);else gpsErr('Looking for a GPS signal\u2026',false)},{enableHighAccuracy:true,maximumAge:2000})}
-function gpsStop(){if(window.FMNative){FMNative.stop()}if(GP.id!=null){try{navigator.geolocation.clearWatch(GP.id)}catch(e){}GP.id=null}}
+ if(GP.on)bStart()}
+function gpsStop(){if(window.FMNative){FMNative.stop()}bStop()}
 
 $('gpx').onchange=function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();
  rd.onload=function(){try{var x=new DOMParser().parseFromString(rd.result,'text/xml'),pts=[].slice.call(x.getElementsByTagName('trkpt'));if(pts.length<2)throw 0;
@@ -749,7 +758,7 @@ $('sCsv').onchange=function(e){var f=e.target.files[0];if(!f)return;var rd=new F
  catch(err){$('sMsg').textContent='That doesn’t look like Strava’s activities.csv. Nothing was changed.'}};rd.readAsText(f);e.target.value=''};
 
 applyDisp();
-function renderAll(){auUi();renderLog();renderGoals();renderGear();renderTimerSetup();suggest();renderToday();gtab(GT);
+function renderAll(){auUi();gpsUi();renderLog();renderGoals();renderGear();renderTimerSetup();suggest();renderToday();gtab(GT);
  var h1=document.querySelector('h1');h1.textContent=(prof===1||pnames[0]!=='Me')?'First Miles · '+pnames[prof]:'First Miles'}
 renderAll();
 })();

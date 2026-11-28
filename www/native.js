@@ -56,7 +56,9 @@
           distanceFilter: 3
         }, function (loc, err) {
           if (err) {
-            if (err.code === 'NOT_AUTHORIZED') {
+            if (err.code === 'NOT_AUTHORIZED' && /disabled/i.test(err.message || '')) {
+              onErr('Your phone’s Location is switched off. Turn it on from the quick settings, then start again.', false);
+            } else if (err.code === 'NOT_AUTHORIZED') {
               if (track) {
                 onErr('Location is off for First Miles. Allow it in Settings so the workout can keep running with the screen off.', true);
                 try { BG.openSettings(); } catch (e) {}
