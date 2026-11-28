@@ -66,6 +66,9 @@ textarea{min-height:90px;font-family:ui-monospace,monospace;font-size:.8rem}
 :root[data-hc="1"]{--muted:var(--ink);--line:var(--ink)}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:488px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 14px;display:none;align-items:center;justify-content:space-between;gap:10px;z-index:30}
 #toast.on{display:flex}
+details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-marker{display:none}
+.wkd{border-top:1px solid var(--line);padding:8px 0}.wkd>summary{padding:4px 0}.wkd>summary::before{content:'\25B8  ';color:var(--muted)}.wkd[open]>summary::before{content:'\25BE  '}
+.ps>summary{padding:8px 0 8px 14px;font-weight:600}.ps[open]>summary{font-weight:800}
 @media (prefers-reduced-motion:reduce){.timer{transition:none}}
 </style>
 </head>
@@ -537,65 +540,101 @@ function charts(){var wk=mon(today()),W=[],i;
   h+='<svg viewBox="0 0 320 120" width="100%" role="img" aria-label="Pace trend"><polyline fill="none" stroke-width="2.5" style="stroke:var(--ink)" points="'+pts.map(function(q){return q.join(',')}).join(' ')+'"/>'+pts.map(function(q){return '<circle cx="'+q[0]+'" cy="'+q[1]+'" r="4" style="fill:var(--run);stroke:var(--ink)"/>'}).join('')+'<text x="10" y="114" font-size="10" style="fill:var(--muted)">'+mmss(Math.round(P[0]))+'</text><text x="310" y="114" text-anchor="end" font-size="10" style="fill:var(--muted)">'+mmss(Math.round(P[P.length-1]))+'</text></svg><small>Higher on the chart means faster. Left is the oldest run shown, right is your latest.</small>'}
  $('charts').innerHTML=h}
 
-function runS(label,x,T){if(x<10){var r=Math.max(1,Math.round(x)),w=r<3?2:1,n=Math.max(2,Math.ceil(T/(r+w)));return{t:label+': '+r+' min run / '+w+' min walk × '+n,r:r,w:w,n:n}}return{t:label+': '+Math.round(x)+' min continuous, easy pace'}}
-function sess(x,d){var a=[runS('Easy run',x*.7,20)];if(d>=3)a.push({t:'Drills and strength: 10 min (use Form drills)'});if(d>=4)a.push(runS('Easy run',x*.7,20));a.push(runS('Key run',x,Math.max(20,Math.round(x*2))));return a}
-function plan(){var P=S.pf=S.pf||{goal:5,days:3,date:S.goal||'',cont:'',built:0},m0=1,c=$('plan');
- S.w.forEach(function(w){if(w.type!=='Run')return;var s=w.cont?w.sec/60:(w.plan?w.plan.work/60:0);if(s>m0)m0=s});
- c.innerHTML='<h2>Plan builder</h2><label class="f" style="margin-top:0">Goal</label><div class="chips" id="pG"></div><label class="f">Sessions per week</label><div class="chips" id="pD"></div><label class="f" for="pC">Longest you can run without stopping (minutes)</label><input type="number" id="pC" inputmode="decimal" min="0" step="0.5" placeholder="From your log: '+Math.round(m0*10)/10+'" value="'+(P.cont||'')+'"><label class="f" for="pDate">Goal date (optional)</label><input type="date" id="pDate" value="'+(P.date||'')+'"><button class="btn" id="pGo" style="width:100%;margin-top:14px">Build my plan</button><div id="pOut"></div>';
- chips($('pG'),[['2','2K'],['5','5K'],['10','10K']],function(){return String(P.goal)},function(v){P.goal=+v});
- chips($('pD'),[['2','2'],['3','3'],['4','4']],function(){return String(P.days)},function(v){P.days=+v});
- $('pC').oninput=function(){P.cont=$('pC').value};$('pDate').onchange=function(){P.date=$('pDate').value;S.goal=P.date||null};
- $('pGo').onclick=function(){P.built=1;save();draw();renderToday()};
- function draw(){var W=planWeeks();if(!W){$('pOut').innerHTML='';return}var M=W.meta,G=P.goal,
-  h='<p style="margin:14px 0 4px"><b>'+M.Y+' weeks · '+P.days+' sessions a week</b><br>Your longest run block grows from about '+Math.round(M.start)+' min to about '+Math.round(M.reach)+' min'+(M.reach>=M.tgt?'.':' by the last week.')+'</p>';
-  if(M.hasD&&M.reach<M.tgt)h+='<p class="muted"><b>Goal day will be run/walk.</b> From your level it takes about '+M.need+' weeks to run '+G+'K without stopping, and you have '+M.left+'. On the day you’ll run blocks of about '+Math.round(M.reach)+' min with short walks, which is a perfectly good way to finish.</p>';
-  else if(!M.hasD&&M.need>15)h+='<p class="muted">A '+G+'K takes about '+M.need+' weeks from your level, so this is phase 1. The last week is a check-in, then rebuild the plan from your new level.</p>';
-  if(M.left>16)h+='<small>Your date is '+M.left+' weeks away. This plan covers the final 16, so keep 3 easy sessions a week until week 1 starts on '+dt(addDays(M.rw,-7*(M.Y-1))).toLocaleDateString(undefined,{day:'numeric',month:'short'})+'.</small>';
-  h+=rowsFromPlan()+'<small style="margin-top:10px">Each week your longest block grows by about 1 minute or 15%, whichever is bigger, and every 4th week is lighter. Keep most sessions easy enough to chat. Around 30 minutes of easy running is roughly 5K, so adjust if you run slower or faster. Stop and rest if you feel sharp pain or a niggle that lingers.</small>';
-  $('pOut').innerHTML=h}
- if(P.built)draw()}
-
-var PS=null,DAYS={2:[1,5],3:[1,3,5],4:[0,2,4,6]};
-function stp(k,s,l,sub){return{k:k,s:Math.round(s),l:l,sub:sub}}
-function runSteps(x,Tm){var a=[stp('rest',300,'Warm-up walk','Warm-up')];
- if(x<10){var r=Math.max(1,Math.round(x)),w=r<3?2:1,n=Math.max(2,Math.ceil(Tm/(r+w)));for(var i=1;i<=n;i++){a.push(stp('work',r*60,'Run','Round '+i+' of '+n));a.push(stp('rest',w*60,'Walk','Round '+i+' of '+n))}}
- else a.push(stp('work',x*60,'Easy run',Math.round(x)+' min continuous'));
- a.push(stp('rest',300,'Cool-down walk','Cool-down'));return a}
+/* ---------- plan engine ---------- */
+var PS=null,DAYS={2:[1,5],3:[1,3,5],4:[0,2,4,6],5:[0,1,3,4,6]},DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+var EFF={easy:'Easy: you can chat in full sentences',steady:'Steady: comfortably hard, short sentences only',fast:'Faster parts: strong but controlled, a few words at a time',hill:'Hills: push the uphill, walk back down',best:'Best effort: as far as you can at an even, hard-but-steady pace',race:'Goal day: start slower than feels natural'};
+var KC={easy:['Easy','var(--run)','var(--run-ink)'],long:['Long','var(--walk)','var(--walk-ink)'],qual:['Speed','#FFB347','#3A2200'],best:['Benchmark','#FFB347','#3A2200'],drill:['Drills','var(--bg)','var(--ink)'],race:['Goal','#FFD166','#3A2A00']};
+function stp(k,s,l,sub){return{k:k,s:s>=240?Math.round(s/60)*60:Math.round(s),l:l,sub:sub}}
+function wu(){return stp('rest',300,'Warm-up walk','Warm-up')}
+function cdn(){return stp('rest',300,'Cool-down walk','Cool-down')}
+function mk(t,st,type,kind,why,ek){return{t:t,steps:st,type:type||'Run',kind:kind||'easy',why:why||'',ek:ek||'easy',min:Math.round(st.reduce(function(a,p){return a+p.s},0)/60)}}
+function blocks(r,total,lab){r=Math.max(1,Math.round(r));var w=r<3?2:r<6?1.5:1,n=Math.max(2,Math.ceil(total/(r+w))),a=[];
+ for(var i=1;i<=n;i++){a.push(stp('work',r*60,lab||'Run','Round '+i+' of '+n));a.push(stp('rest',w*60,'Walk','Round '+i+' of '+n))}return a}
+function rwSteps(r,total){return [wu()].concat(blocks(r,total)).concat([cdn()])}
 function drillSteps(){var a=[];for(var r=1;r<=2;r++)DR.forEach(function(n,j){a.push(stp('work',30,n,'Round '+r+' of 2 · drill '+(j+1)+' of '+DR.length));a.push(stp('rest',15,'Rest','Next drill'))});a.pop();return a}
-function mk(t,st,type){return{t:t,steps:st,type:type||'Run',min:Math.round(st.reduce(function(a,p){return a+p.s},0)/60)}}
-function wsessions(x,d){var a=[mk('Easy run',runSteps(x*.7,20))];if(d>=3)a.push(mk('Form drills',drillSteps(),'Drills'));if(d>=4)a.push(mk('Easy run',runSteps(x*.7,20)));a.push(mk('Long run',runSteps(x,Math.max(20,Math.round(x*2)))));return a}
-function rwSteps(r,total){r=Math.max(1,Math.round(r));var w=r<3?2:1,n=Math.max(2,Math.ceil(total/(r+w))),a=[stp('rest',300,'Warm-up walk','Warm-up')];
- for(var i=1;i<=n;i++){a.push(stp('work',r*60,'Run','Round '+i+' of '+n));a.push(stp('rest',w*60,'Walk','Round '+i+' of '+n))}
- a.push(stp('rest',300,'Cool-down walk','Cool-down'));return a}
-function planWeeks(){var P=S.pf;if(!P||!P.built)return null;var m0=1;
- S.w.forEach(function(w){if(w.type!=='Run')return;var q=w.cont?w.sec/60:(w.plan?w.plan.work/60:0);if(q>m0)m0=q});
- var G=P.goal,tgt={2:12,5:30,10:60}[G],start=Math.max(1,parseFloat(P.cont)||m0),td=mon(today()),hasD=!!(P.date&&dt(P.date)>=dt(today()));
- if(start>=tgt)start=tgt*.8;
- var lad=[start];while(lad[lad.length-1]<tgt&&lad.length<80){var l=lad[lad.length-1];lad.push(Math.min(tgt,Math.max(l+1,l*1.15)))}
- var need=lad.length-1,left=hasD?Math.max(1,Math.ceil((dt(P.date)-dt(today()))/6048e5)):0,Y,rw;
- if(hasD){Y=Math.min(left,16);rw=mon(P.date)}else{Y=Math.min(Math.max(need+1,6),16);rw=addDays(td,7*(Y-1))}
- var out=[],e=0,reach=start;
- for(var i=1;i<=Y;i++){var ws=addDays(rw,-7*(Y-i)),tg='',ss;
-  if(i===Y){reach=lad[Math.min(e+1,lad.length-1)];
-   if(reach>=tgt)ss=[mk('Goal day: '+G+'K',[stp('rest',300,'Warm-up walk','Warm-up'),stp('work',tgt*60,'Goal run','Walk breaks are fine'),stp('rest',300,'Cool-down walk','Cool-down')])];
-   else if(hasD)ss=[mk('Goal day: '+G+'K (run/walk)',rwSteps(reach,tgt))];
-   else ss=[mk('Check-in run',rwSteps(reach,25))]}
-  else{var pm=i>1&&addDays(ws,-7)<td&&wkStats(addDays(ws,-7)).n<Math.ceil(P.days/2);if(i>1&&!pm)e++;if(pm)tg=' · repeat week';
-   var x=lad[Math.min(e,lad.length-1)];if(i===Y-1&&Y>2){x*=.8;tg+=' · taper'}else if(i%4===0){x*=.8;tg+=' · lighter week'}ss=wsessions(Math.max(1,x),P.days)}
-  ss.forEach(function(q,j){q.key=ws+':'+j;var o=(S.pov||{})[q.key];if(o&&o.skip)q.skipped=1;var DD=DAYS[P.days]||DAYS[3];q.date=o&&o.date?o.date:addDays(ws,DD[Math.min(j,DD.length-1)])});
-  out.push({ws:ws,ss:ss,i:i,tag:tg})}
- out.meta={G:G,tgt:tgt,start:start,reach:reach,need:need,left:left,Y:Y,hasD:hasD,rw:rw};return out}
+function sEasy(x,str,lab){var a=[wu()],r=x*.7;
+ if(x<10)a=a.concat(blocks(r,Math.min(Math.max(16,Math.min(30,r*3)),Math.max(20,Math.min(40,x*3))*.8)));else{var m=Math.min(Math.max(r,5),45);a.push(stp('work',m*60,'Easy run',Math.round(m)+' min easy'))}
+ if(str)for(var i=1;i<=4;i++){a.push(stp('work',20,'Stride','Quick and relaxed · '+i+' of 4'));a.push(stp('rest',60,'Walk back','Stride '+i+' of 4'))}
+ a.push(cdn());return mk((lab||'Easy run')+(str?' + strides':''),a,'Run','easy',str?'Builds your aerobic base. The strides at the end sharpen your form without tiring you.':'Builds your aerobic base, the engine behind every other run. Keep it truly easy.')}
+function sLong(x){var a=[wu()];
+ if(x<10)a=a.concat(blocks(x,Math.max(20,Math.min(40,x*3))));else{a.push(stp('work',x*60,'Long run',Math.round(x)+' min easy, no stopping'));if(x<20){var bx=Math.max(4,Math.round(x/2));a.push(stp('rest',120,'Walk','Short break'),stp('work',bx*60,'Easy run','Bonus '+bx+' min'))}}
+ a.push(cdn());return mk('Long run',a,'Run','long',x<10?'Your key session. The run blocks get longer each week until you can run nonstop.':'Your key session. Time on your feet builds endurance, so slow is fine.')}
+function sQual(x,wk,G,fast){var a=[wu()],n,i,t,why,ek='fast';
+ if(x<12){n=Math.min(8,Math.max(4,Math.round(x*.6)));a.push(stp('work',Math.min(3,x*.4)*60,'Easy run','Settle in'),stp('rest',60,'Walk','Get ready'));
+  for(i=1;i<=n;i++){a.push(stp('work',60,'Faster','Faster · '+i+' of '+n));a.push(stp('rest',120,'Walk','Recover · '+i+' of '+n))}
+  t='Speed play';why='Short faster bursts teach your legs a quicker rhythm. Faster means quicker, not flat out.'}
+ else{var v=wk%3;if(v===2&&!fast&&x<15)v=wk%2;a.push(stp('work',Math.min(8,x*.4)*60,'Easy run','Warm up'));
+  if(v===0){var rl=G>=10?180:120;n=Math.min(8,Math.max(3,Math.round(x/4)));
+   for(i=1;i<=n;i++){a.push(stp('work',rl,'Faster','Rep '+i+' of '+n));a.push(stp('rest',120,'Easy jog or walk','Recover · '+i+' of '+n))}
+   t='Intervals: '+n+' × '+rl/60+' min';why='Repeats a little faster than goal pace raise the speed you can hold. Recover fully between them.'}
+  else if(v===1){var bl=Math.min(10,Math.max(4,Math.round(x*.25))),k=x>=30?3:2;ek='steady';
+   for(i=1;i<=k;i++){a.push(stp('work',bl*60,'Steady','Steady block '+i+' of '+k));if(i<k)a.push(stp('rest',120,'Easy jog or walk','Recover'))}
+   t='Tempo: '+k+' × '+bl+' min steady';why='Steady running just below your limit trains you to hold pace when it gets tough.'}
+  else{n=Math.min(10,Math.max(6,Math.round(x/3)));ek='hill';
+   for(i=1;i<=n;i++){a.push(stp('work',30,'Uphill','Hill '+i+' of '+n));a.push(stp('rest',90,'Walk down','Recover · '+i+' of '+n))}
+   t='Hills: '+n+' × 30 s';why='Short hills build strength and power without the pounding of fast flat running.'}}
+ a.push(cdn());return mk(t,a,'Run','qual',why,ek)}
+function sBench(x){var a=[wu(),stp('work',Math.min(6,x*.3)*60,'Easy run','Warm up'),stp('rest',60,'Walk','Get ready'),stp('work',720,'Best effort','Turn on GPS · even pace'),cdn()];
+ return mk('Benchmark: 12-minute best effort',a,'Run','best','Run as far as you can in 12 minutes with GPS on. It updates your pace targets and shows how far you’ve come.','best')}
+function sDrill(){return mk('Form drills & strength',drillSteps(),'Drills','drill','Better form and stronger legs make running feel easier and help prevent niggles.','easy')}
+function sGoal(G,tgt,reach,hasD){if(reach>=tgt)return mk('Goal day: '+G+'K',[wu(),stp('work',tgt*60,'Goal run','Walk breaks are fine'),cdn()],'Run','race','The day you’ve trained for. Start slower than you want to and enjoy it.','race');
+ if(hasD)return mk('Goal day: '+G+'K (run/walk)',rwSteps(reach,tgt),'Run','race','Run your longest blocks with short walk breaks. Finishing this way is a real achievement.','race');
+ return mk('Check-in run',reach>=10?[wu(),stp('work',Math.min(reach,40)*60,'Easy run',Math.round(Math.min(reach,40))+' min easy, no stopping'),cdn()]:rwSteps(reach,25),'Run','best','See how far you’ve come, then build your next plan from your new level.','easy')}
+/* fitness: 5K-equivalent pace in sec per km */
+function fit(){var P=S.pf||{},cut=addDays(today(),-70),b=null;
+ S.w.forEach(function(w){if(w.type!=='Run'||!(w.dist>=1)||!w.sec||w.date<cut)return;var t=w.sec*Math.pow(5/w.dist,1.06);if(!b||t<b)b=t});
+ if(P.aim==='faster'&&P.cur>0){var t2=P.cur*Math.pow(5/P.goal,1.06);if(!b||t2<b)b=t2}
+ return b?b/5:null}
+function zones(){var p=fit();return p?{easy:[p*1.2,p*1.32],steady:[p*1.06,p*1.11],fast:[p*.97,p*1.02],p5:p}:null}
+function zt(z){var f=S.u==='mi'?KM:1;return mmss(Math.round(z[0]*f))+'–'+mmss(Math.round(z[1]*f))+' /'+S.u}
+function effTxt(s){var z=zones(),k=s.ek||'easy';return (EFF[k]||EFF.easy)+(z&&z[k]?' · about '+zt(z[k]):'')}
+function weekFeel(ws){var h=0,e=0,n=0;S.w.forEach(function(w){if(mon(w.date)!==ws||(!w.legs&&!w.br))return;n++;
+ if(w.legs==='Sore'||w.legs==='Heavy'||w.br==='Labored')h++;else if(w.legs==='Fresh'&&(w.br==='Easy'||!w.br))e++});
+ return !n?'':h*2>=n?'hard':e===n&&n>=2?'easy':''}
+function parseT(v){v=String(v||'').trim();if(!v)return 0;var m=v.split(':');return m.length>1?(+m[0]||0)*60+(+m[1]||0):Math.round((+v||0)*60)}
+function pfDays(P){var d=(P.dsel&&P.dsel.length>=2?P.dsel:DAYS[P.days]||DAYS[3]).slice().sort();return d}
+function startLvl(P){var m0=1;S.w.forEach(function(w){if(w.type!=='Run')return;var q=w.cont?w.sec/60:(w.plan?w.plan.work/60:0);if(q>m0)m0=q});return Math.max(1,parseFloat(P.cont)||m0)}
+function planWeeks(){var P=S.pf;if(!P||!P.built)return null;
+ var G=P.goal,fast=P.aim==='faster',z=zones(),dsel=pfDays(P),nd=dsel.length,lday=dsel.indexOf(+P.lday)>=0?+P.lday:dsel[nd-1];
+ var tgt=z?Math.round(Math.min({2:20,5:45,10:90}[G],Math.max({2:10,5:25,10:50}[G],z.p5*1.15*G/60))):{2:15,5:35,10:70}[G];
+ var top=fast?Math.min(Math.round(tgt*1.3),{2:25,5:50,10:85}[G]):tgt;
+ var start=+P.lvl0||startLvl(P),td=mon(today()),t0=P.st&&P.st<=td?P.st:td,hasD=!!(P.date&&P.date>=t0);if(start>=top)start=top*.85;
+ function grow(l,f){return Math.min(top,Math.max(l+1,l*f))}
+ var need=0,l0=start;while(l0<tgt&&need<80){l0=grow(l0,1.15);need++}
+ var left=hasD?Math.max(1,Math.round((dt(mon(P.date))-dt(t0))/6048e5)+1):0,Y,rw;
+ if(hasD){Y=Math.min(left,16);rw=mon(P.date)}else{Y=Math.min(Math.max(need+2,6),16);rw=addDays(t0,7*(Y-1))}
+ var out=[],x=start,qn=0;
+ for(var i=1;i<=Y;i++){var ws=addDays(rw,-7*(Y-i)),tg='',ss=[],ph;
+  if(i>1){var pw=addDays(ws,-7);
+   if(pw<td){var fb=weekFeel(pw);if(wkStats(pw).n<Math.ceil(nd/2))tg='repeat week, sessions were missed';else if(fb==='hard')tg='holding, last week felt hard';else{x=grow(x,fb==='easy'?1.2:1.15);if(fb==='easy')tg='stepping up, last week felt easy'}}
+   else x=grow(x,1.15)}
+  ph=i===Y?(hasD||x>=tgt?'Goal week':'Check-in week'):(i===Y-1&&Y>3)?'Taper':(Y<=3||(i-1)/(Y-1)<.4)?'Base':(i-1)/(Y-1)<.8?'Build':'Peak';
+  var light=ph!=='Taper'&&ph!=='Goal week'&&ph!=='Check-in week'&&i%4===0,xs=Math.max(1,x*(light||ph==='Taper'?.8:1));
+  if(light)tg=tg?tg+' · lighter week':'lighter week';
+  var others=dsel.filter(function(d){return d!==lday});
+  if(i===Y){var gd=hasD?P.date:addDays(ws,lday),pre=dsel.map(function(d){return addDays(ws,d)}).filter(function(d){return d<gd}).slice(-2);
+   pre.forEach(function(d,j){var e=sEasy(Math.min(xs,30)*.6,xs>=15&&j===pre.length-1,'Shakeout run');e.date=d;ss.push(e)});
+   var g=sGoal(G,tgt,x,hasD);g.date=gd;ss.push(g)}
+  else{var q=(ph==='Build'||ph==='Peak'||(fast&&i>1))&&xs>=8&&nd>=3&&(fast||i%2===0),qd=-1;
+   if(light&&xs>=12){q=true}
+   if(q){var bd=-1;others.forEach(function(d){var g2=Math.abs(d-lday),dd=Math.min(g2,7-g2);if(dd>bd){bd=dd;qd=d}})}
+   var strides=xs>=15&&ph!=='Base',drillsUsed=false;
+   others.forEach(function(d){var e;
+    if(d===qd)e=light?sBench(xs):sQual(ph==='Taper'?xs*.7:xs,qn++,G,fast);
+    else if(nd>=5&&!drillsUsed&&d!==others[0]){e=sDrill();drillsUsed=true}
+    else{e=sEasy(xs,strides);strides=false}
+    e.date=addDays(ws,d);ss.push(e)});
+   var L=sLong(xs);L.date=addDays(ws,lday);ss.push(L)}
+  ss.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
+  ss.forEach(function(q,j){q.key=ws+':'+j;var o=(S.pov||{})[q.key];if(o&&o.skip)q.skipped=1;if(o&&o.date)q.date=o.date;else if(P.bd&&q.date<P.bd&&ws<=mon(P.bd)){q.skipped=1;q.pre=1}});
+  out.push({ws:ws,ss:ss,i:i,tag:tg?' · '+tg:'',ph:ph,min:ss.reduce(function(a,q){return a+(q.skipped?0:q.min)},0)})}
+ out.meta={G:G,tgt:tgt,top:top,start:start,reach:x,need:need,left:left,Y:Y,hasD:hasD,rw:rw,fast:fast,dsel:dsel,lday:lday};return out}
 function dl(d){var t=today();return d===t?'Today':d===addDays(t,1)?'Tomorrow':dt(d).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}
-function sumSteps(s){var a=s.steps,L=[];if(s.type==='Drills')return['6 drills, 30 s on and 15 s rest, 2 rounds'];
- L.push('5 min warm-up walk');var mid=a.slice(1,-1);
- if(mid.length>1&&mid[0].l==='Run')L.push(mid.length/2+' × '+Math.round(mid[0].s/60)+' min run, '+Math.round(mid[1].s/60)+' min walk');
- else mid.forEach(function(p){L.push(Math.round(p.s/60)+' min '+p.l.toLowerCase())});
- L.push('5 min cool-down walk');return L}
 function renderToday(){var el=$('tday'),W=planWeeks(),td=today(),mw=mon(td),h='',hero='',cw=null,nxt=null;
  var box='<div class="card" style="background:var(--run);color:var(--run-ink);border:0;margin-top:0">';
  if(!W){hero=onboard();var _x='<small style="color:inherit;font-weight:700">Welcome</small><h2 style="font-size:1.6rem;margin:2px 0 6px">Get your running plan</h2><p style="margin:0 0 14px">Tell me your goal and level and I’ll build a week-by-week plan.</p><button class="btn" id="tPlan" style="background:var(--run-ink);color:var(--run);width:100%">Build my plan</button></div>'}
  else{W.forEach(function(w){var n=wkStats(w.ws).n;if(w.ws===mw)cw=w;w.ss.forEach(function(s){if(s.skipped)return;s.done=n>0;if(n>0)n--;if(!nxt&&!s.done&&w.ws>=mw)nxt={s:s,w:w}})});
-  if(nxt){var s=nxt.s;hero=box+'<small style="color:inherit;font-weight:700">'+(s.date<td?'Catch up':dl(s.date))+' · Week '+nxt.w.i+'</small><h2 style="font-size:1.7rem;margin:2px 0">'+esc(s.t)+'</h2><div style="font-weight:700;margin-bottom:8px">'+s.min+' min</div>'+sumSteps(s).map(function(t){return '<div style="padding:6px 0;border-top:1px solid rgba(0,0,0,.15)">'+t+'</div>'}).join('')+'<button class="btn" id="tStart" style="background:var(--run-ink);color:var(--run);width:100%;margin-top:14px">Start workout</button><div style="display:flex;gap:6px;margin-top:6px"><button class="link" id="tMove" style="color:inherit">Move</button><button class="link" id="tSkip" style="color:inherit">Skip</button></div><div id="tDays" class="chips hide" style="margin-top:6px"></div></div>'}
+  if(nxt){var s=nxt.s;hero=box+'<small style="color:inherit;font-weight:700">'+(s.date<td?'Catch up':dl(s.date))+' · Week '+nxt.w.i+'</small><h2 style="font-size:1.7rem;margin:2px 0">'+esc(s.t)+'</h2><div style="font-weight:700">'+s.min+' min</div><div style="font-size:.9rem;margin:2px 0 8px">'+esc(effTxt(s))+'</div>'+sumSteps(s).map(function(t){return '<div style="padding:6px 0;border-top:1px solid rgba(0,0,0,.15)">'+t+'</div>'}).join('')+'<button class="btn" id="tStart" style="background:var(--run-ink);color:var(--run);width:100%;margin-top:14px">Start workout</button><div style="display:flex;gap:6px;margin-top:6px"><button class="link" id="tMove" style="color:inherit">Move</button><button class="link" id="tSkip" style="color:inherit">Skip</button></div><div id="tDays" class="chips hide" style="margin-top:6px"></div></div>'}
   else hero=box+'<h2 style="font-size:1.5rem;margin:0 0 6px">Plan complete</h2><p style="margin:0">Every session is done. Build a new plan from the Goals tab.</p></div>'}
  h+=hero+raceHtml();
  if(W){var dots='',dn=0,tot=cw?cw.ss.filter(function(x){return !x.skipped}).length:0;
@@ -637,16 +676,68 @@ function autoLog(f){var typ=R.pt||(T.mode==='drill'?'Drills':'Run'),x0=calc().xp
  $('post').innerHTML='<div style="font-weight:800;font-size:1.3rem">+'+(x1-x0)+' XP</div><div>'+(b>a?'Rank up: '+RK[b][0]+'!':RK[b][0]+(RK[b+1]?' · '+(RK[b+1][1]-x1)+' XP to '+RK[b+1][0]:''))+'</div><small style="color:inherit;opacity:.8">Logged. You can edit it in the Log tab.</small>';
  tones([660,880,1100]);if(b>a)say('Rank up. '+RK[b][0])}
 
-function rowsFromPlan(){var W=planWeeks()||[],td=mon(today()),h='';
- W.forEach(function(w){var n=wkStats(w.ws).n;
-  h+='<div style="padding:10px 0;border-top:1px solid var(--line)'+(w.ws===td?';font-weight:800':'')+'"><b>Week '+w.i+' · '+dt(w.ws).toLocaleDateString(undefined,{day:'numeric',month:'short'})+(w.tag||'')+'</b>'+w.ss.map(function(s){var d=n>0&&!s.skipped;if(d)n--;return '<div style="margin-top:4px;font-weight:500">'+(s.skipped?'<s>':'')+dt(s.date).toLocaleDateString(undefined,{weekday:'short'})+' · '+esc(s.t)+' · '+s.min+' min'+(s.skipped?'</s> skipped':d?' ✓':'')+'</div>'}).join('')+'</div>'});return h}
+function plan(){var P=S.pf=S.pf||{goal:5,days:3,date:S.goal||'',cont:'',built:0},m0=1,c=$('plan');
+ if(!P.dsel||P.dsel.length<2)P.dsel=(DAYS[P.days]||DAYS[3]).slice();P.dsel.sort();P.days=P.dsel.length;if(P.lday==null||P.dsel.indexOf(+P.lday)<0)P.lday=P.dsel[P.dsel.length-1];if(!P.aim)P.aim='finish';if(P.built&&!P.st){P.st=mon(today());P.lvl0=startLvl(P);save()}
+ S.w.forEach(function(w){if(w.type!=='Run')return;var s=w.cont?w.sec/60:(w.plan?w.plan.work/60:0);if(s>m0)m0=s});
+ c.innerHTML='<h2>Plan builder</h2><label class="f" style="margin-top:0">Goal distance</label><div class="chips" id="pG"></div>'+
+  '<label class="f">What do you want to do?</label><div class="chips" id="pA"></div>'+
+  '<div id="pT" class="two'+(P.aim==='faster'?'':' hide')+'"><div><label class="f" for="pCur">Current time</label><input type="text" id="pCur" inputmode="numeric" placeholder="mm:ss" value="'+(P.cur?mmss(P.cur):'')+'"></div><div><label class="f" for="pTt">Target time</label><input type="text" id="pTt" inputmode="numeric" placeholder="mm:ss" value="'+(P.tt?mmss(P.tt):'')+'"></div></div>'+
+  '<label class="f" for="pC">Longest you can run without stopping (minutes)</label><input type="number" id="pC" inputmode="decimal" min="0" step="0.5" placeholder="From your log: '+Math.round(m0*10)/10+'" value="'+(P.cont||'')+'">'+
+  '<label class="f">Run days</label><div class="chips" id="pD"></div><small id="pDm" style="margin-top:6px">'+P.dsel.length+' runs a week</small>'+
+  '<label class="f">Long run day</label><div class="chips" id="pL"></div>'+
+  '<label class="f" for="pDate">Goal date (optional)</label><input type="date" id="pDate" value="'+(P.date||'')+'"><button class="btn" id="pGo" style="width:100%;margin-top:14px">Build my plan</button><div id="pOut"></div>';
+ chips($('pG'),[['2','2K'],['5','5K'],['10','10K']],function(){return String(P.goal)},function(v){P.goal=+v});
+ chips($('pA'),[['finish','Run it nonstop'],['faster','Get faster']],function(){return P.aim},function(v){P.aim=v;$('pT').classList.toggle('hide',v!=='faster')});
+ function dch(){$('pD').innerHTML=DN.map(function(n,i){return '<button type="button" class="chip'+(P.dsel.indexOf(i)>=0?' on':'')+'" data-i="'+i+'">'+n+'</button>'}).join('');
+  $('pD').querySelectorAll('button').forEach(function(b){b.onclick=function(){var i=+b.dataset.i,k=P.dsel.indexOf(i);
+   if(k>=0){if(P.dsel.length<=2){$('pDm').textContent='Pick at least 2 days.';return}P.dsel.splice(k,1)}
+   else{if(P.dsel.length>=5){$('pDm').textContent='5 days is the most. Rest days are when you get fitter.';return}P.dsel.push(i)}
+   P.dsel.sort();P.days=P.dsel.length;if(P.dsel.indexOf(+P.lday)<0)P.lday=P.dsel[P.dsel.length-1];
+   var bb=P.dsel.some(function(d,j){return P.dsel.indexOf((d+1)%7)>=0});
+   $('pDm').textContent=P.days+' runs a week'+(bb?'. Back-to-back days are fine, the plan keeps the day after a hard run easy.':'');dch();lch()}})}
+ function lch(){chips($('pL'),P.dsel.map(function(i){return[String(i),DN[i]]}),function(){return String(P.lday)},function(v){P.lday=+v})}
+ dch();lch();
+ $('pC').oninput=function(){P.cont=$('pC').value};$('pDate').onchange=function(){P.date=$('pDate').value;S.goal=P.date||null};
+ $('pCur').oninput=function(){P.cur=parseT($('pCur').value)};$('pTt').oninput=function(){P.tt=parseT($('pTt').value)};
+ $('pGo').onclick=function(){P.built=1;P.days=P.dsel.length;P.st=mon(today());P.bd=today();P.lvl0=startLvl(P);S.pov={};save();draw();renderToday()};
+ function draw(){var W=planWeeks();if(!W){$('pOut').innerHTML='';return}var M=W.meta,G=P.goal,z=zones(),h='',f=S.u==='mi'?KM:1;
+  var ph=[];W.forEach(function(w){var l=ph[ph.length-1];if(l&&l[0]===w.ph)l[1]++;else ph.push([w.ph,1])});
+  h+='<div class="badge" style="margin-top:14px"><b>'+M.Y+' weeks · '+M.dsel.length+' runs a week</b><small>'+M.dsel.map(function(d){return DN[d]}).join(', ')+' · long run on '+DN[M.lday]+'</small><small style="margin-top:4px">'+ph.map(function(p){return p[0]+' '+p[1]+' wk'}).join(' → ')+'</small></div>';
+  if(!M.fast)h+='<p style="margin:12px 0 4px">Your longest nonstop run grows from about '+Math.round(M.start)+' min to about '+Math.round(Math.min(M.reach,M.tgt))+' min'+(M.reach>=M.tgt?', enough to run '+G+'K without stopping.':'.')+'</p>';
+  else h+='<p style="margin:12px 0 4px">Your long run builds to about '+Math.round(M.reach)+' min, with a speed session most weeks: intervals, tempo and hills in rotation.</p>';
+  if(M.hasD&&M.reach<M.tgt)h+='<p class="muted"><b>Goal day will be run/walk.</b> From your level it takes about '+M.need+' weeks to run '+G+'K without stopping, and you have '+M.left+'. On the day you’ll run blocks of about '+Math.round(M.reach)+' min with short walks, which is a perfectly good way to finish.</p>';
+  else if(!M.hasD&&M.need>14)h+='<p class="muted">A nonstop '+G+'K takes about '+M.need+' weeks from your level, so this is phase 1. The last week is a check-in, then rebuild the plan from your new level.</p>';
+  if(M.left>16)h+='<small>Your date is '+M.left+' weeks away. This plan covers the final 16, so keep 3 easy sessions a week until week 1 starts on '+dt(addDays(M.rw,-7*(M.Y-1))).toLocaleDateString(undefined,{day:'numeric',month:'short'})+'.</small>';
+  if(M.fast&&P.cur>0&&P.tt>0){var im=(P.cur-P.tt)/P.cur,ok=Math.min(.012*M.Y,.12),tp=mmss(Math.round(P.tt/G*f));
+   h+='<div class="badge'+(im>ok*1.25||P.tt>=P.cur?' warn':' on')+'" style="margin-top:10px">'+(P.tt>=P.cur?'<b>That target isn’t faster than your current time</b><small>Pick a faster target.</small>':
+    im>ok*1.25?'<b>Ambitious target</b><small>That’s '+Math.round(im*100)+'% faster in '+M.Y+' weeks. Around '+mmss(Math.round(P.cur*(1-ok)))+' is a realistic aim, so treat '+mmss(P.tt)+' as a stretch.</small>':
+    '<b>Realistic target</b><small>About '+Math.round(im*100)+'% faster in '+M.Y+' weeks. Goal pace: '+tp+' /'+S.u+'.</small>')+'</div>'}
+  if(z){var t=z.p5*5*Math.pow(G/5,1.06);h+='<div class="badge" style="margin-top:10px"><b>Your paces</b><small>From your recent runs. Current '+G+'K estimate: '+dur(t)+'.</small><div class="set"><span>Easy</span><b>'+zt(z.easy)+'</b></div><div class="set"><span>Steady</span><b>'+zt(z.steady)+'</b></div><div class="set"><span>Faster</span><b>'+zt(z.fast)+'</b></div></div>'}
+  else h+='<small style="margin-top:10px">Log a run of 1 km or more with a time, or use GPS, and your plan will show pace targets. Until then, go by feel.</small>';
+  h+='<div style="margin-top:12px">'+rowsFromPlan(W)+'</div><small style="margin-top:10px">Tap a week, then a session, to see why it’s there and start it. The plan adapts each week: it holds if your last week felt hard, steps up a bit more if it felt easy, and repeats a week if you missed sessions. Every 4th week is lighter. Stop and rest if you feel sharp pain or a niggle that lingers.</small>';
+  $('pOut').innerHTML=h;
+  $('pOut').querySelectorAll('[data-ps]').forEach(function(b){b.onclick=function(){if(R.on){show('timer');return}var s=null;(planWeeks()||[]).forEach(function(w){w.ss.forEach(function(q){if(q.key===b.dataset.ps)s=q})});if(!s)return;PS=s.steps;PS.type=s.type;show('timer');$('go').click()}})}
+ if(P.built)draw()}
+function sumSteps(s){if(s.type==='Drills')return['6 drills, 30 s on and 15 s rest, 2 rounds'];var a=s.steps,L=[],i=0;
+ function m(x){return x<60?x+' s':x%60?Math.round(x/6)/10+' min':x/60+' min'}
+ while(i<a.length){var p=a[i],q=a[i+1];
+  if(q&&p.k==='work'&&q.k==='rest'){var n=0,j=i;while(a[j]&&a[j+1]&&a[j].k==='work'&&a[j].s===p.s&&a[j].l===p.l&&a[j+1].s===q.s&&a[j+1].l===q.l){n++;j+=2}
+   if(n>1){L.push(n+' × '+m(p.s)+' '+p.l.toLowerCase()+' / '+m(q.s)+' '+q.l.toLowerCase());i=j;continue}}
+  L.push(m(p.s)+' '+p.l.toLowerCase());i++}
+ return L}
+function rowsFromPlan(W){W=W||planWeeks()||[];var td=mon(today()),h='';
+ W.forEach(function(w){var n=wkStats(w.ws).n,dn=0,tot=0;
+  var rows=w.ss.map(function(s){var d=n>0&&!s.skipped;if(d)n--;if(!s.skipped)tot++;if(d)dn++;var kc=KC[s.kind]||KC.easy;
+   return '<details class="ps"><summary><span class="muted" style="display:inline-block;min-width:34px">'+dt(s.date).toLocaleDateString(undefined,{weekday:'short'})+'</span> <span class="tag" style="background:'+kc[1]+';color:'+kc[2]+';border-color:transparent;margin:0 4px 0 0">'+kc[0]+'</span>'+(s.skipped?'<s>':'')+esc(s.t)+(s.skipped?'</s>':'')+' <span class="muted">· '+s.min+' min'+(s.pre?' · before your plan':s.skipped?' · skipped':d?' · ✓':'')+'</span></summary>'+
+    '<div style="padding:2px 0 10px 10px"><small>'+esc(s.why)+'</small><small style="font-weight:700;margin-top:4px;color:var(--ink)">'+esc(effTxt(s))+'</small>'+sumSteps(s).map(function(t){return '<div style="padding:5px 0;border-top:1px solid var(--line);font-size:.92rem">'+esc(t)+'</div>'}).join('')+(s.skipped?'':'<button class="chip" data-ps="'+s.key+'" style="margin-top:8px">Start this session</button>')+'</div></details>'}).join('');
+  h+='<details class="wkd"'+(w.ws===td?' open':'')+'><summary style="font-weight:'+(w.ws===td?800:700)+'">Week '+w.i+' · '+w.ph+' · '+dt(w.ws).toLocaleDateString(undefined,{day:'numeric',month:'short'})+'<small style="font-weight:500">'+w.min+' min'+(w.ws<=td?' · '+dn+' of '+tot+' done':'')+(w.tag||'')+'</small></summary>'+rows+'</details>'});return h}
 
 var OB={goal:5,lvl:'1',days:3},GT='prog';
 function onboard(){return '<div class="card" style="background:var(--run);color:var(--run-ink);border:0;margin-top:0"><h2 style="font-size:1.5rem;margin:0 0 4px">Let’s build your plan</h2><div style="font-weight:600">Three quick questions</div><label class="f" style="margin-top:12px">Your goal</label><div class="chips" id="oG"></div><label class="f">Right now I can run without stopping for</label><div class="chips" id="oL"></div><label class="f">Sessions per week</label><div class="chips" id="oD"></div><button class="btn" id="oGo" style="background:var(--run-ink);color:var(--run);width:100%;margin-top:16px">Build my plan</button></div>'}
 function bindOnb(){chips($('oG'),[['2','2K'],['5','5K'],['10','10K']],function(){return String(OB.goal)},function(v){OB.goal=+v});
  chips($('oL'),[['1','Brand new'],['5','About 5 min'],['10','About 10 min'],['20','20+ min']],function(){return OB.lvl},function(v){OB.lvl=v});
  chips($('oD'),[['2','2'],['3','3'],['4','4']],function(){return String(OB.days)},function(v){OB.days=+v});
- $('oGo').onclick=function(){S.pf={goal:OB.goal,days:OB.days,cont:OB.lvl,date:'',built:1};save();renderAll();show('today')}}
+ $('oGo').onclick=function(){var dd=(DAYS[OB.days]||DAYS[3]).slice();S.pf={goal:OB.goal,days:OB.days,dsel:dd,lday:dd[dd.length-1],aim:'finish',cont:OB.lvl,date:'',built:1,st:mon(today()),bd:today()};S.pf.lvl0=startLvl(S.pf);save();renderAll();show('today')}}
 function gtab(t){GT=t;document.querySelectorAll('#v-goals > .card').forEach(function(c){c.classList.toggle('gh',(c.id==='plan')!==(t==='plan'))});document.querySelectorAll('#gseg button').forEach(function(b){b.classList.toggle('on',b.dataset.g===t)})}
 document.querySelectorAll('#gseg button').forEach(function(b){b.onclick=function(){gtab(b.dataset.g)}});
 
