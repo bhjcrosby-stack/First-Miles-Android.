@@ -709,7 +709,7 @@ function plan(){var P=S.pf=S.pf||{goal:5,days:3,date:S.goal||'',cont:'',built:0}
   '<label class="f" for="pC">Longest you can run without stopping (minutes)</label><input type="number" id="pC" inputmode="decimal" min="0" step="0.5" placeholder="From your log: '+Math.round(m0*10)/10+'" value="'+(P.cont||'')+'">'+
   '<label class="f">Run days</label><div class="chips" id="pD"></div><small id="pDm" style="margin-top:6px">'+P.dsel.length+' runs a week</small>'+
   '<label class="f">Long run day</label><div class="chips" id="pL"></div>'+
-  '<label class="f" for="pDate">Goal date (optional)</label><input type="date" id="pDate" value="'+(P.date||'')+'"><button class="btn" id="pGo" style="width:100%;margin-top:14px">'+(P.built?'Rebuild my plan':'Build my plan')+'</button></details>';
+  '<label class="f" for="pDate">Goal date (optional)</label><input type="date" id="pDate" value="'+(P.date||'')+'"><button class="btn" id="pGo" style="width:100%;margin-top:14px">'+(P.built?'Rebuild my plan':'Build my plan')+'</button></details>'+(P.built?'<div><button class="link" id="pDel" style="color:#B3261E">Delete plan</button></div>':'');
  chips($('pG'),[['2','2K'],['5','5K'],['10','10K']],function(){return String(P.goal)},function(v){P.goal=+v});
  chips($('pA'),[['finish','Run it nonstop'],['faster','Get faster']],function(){return P.aim},function(v){P.aim=v;$('pT').classList.toggle('hide',v!=='faster')});
  function dch(){$('pD').innerHTML=DN.map(function(n,i){return '<button type="button" class="chip'+(P.dsel.indexOf(i)>=0?' on':'')+'" data-i="'+i+'">'+n+'</button>'}).join('');
@@ -723,6 +723,9 @@ function plan(){var P=S.pf=S.pf||{goal:5,days:3,date:S.goal||'',cont:'',built:0}
  dch();lch();
  $('pC').oninput=function(){P.cont=$('pC').value};$('pDate').onchange=function(){P.date=$('pDate').value;S.goal=P.date||null};
  $('pCur').oninput=function(){P.cur=parseT($('pCur').value)};$('pTt').oninput=function(){P.tt=parseT($('pTt').value)};
+ if($('pDel'))$('pDel').onclick=function(){var b=$('pDel');if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to delete your plan';setTimeout(function(){if($('pDel')){b.dataset.arm='';b.textContent='Delete plan'}},4000);return}
+  var old=JSON.parse(JSON.stringify(S.pf)),ov=S.pov;S.pf={goal:P.goal,days:P.days,dsel:P.dsel,lday:P.lday,aim:P.aim,cont:P.cont,cur:P.cur,tt:P.tt,date:'',built:0};S.pov={};save();plan();renderToday();window.scrollTo(0,0);
+  toast('Plan deleted',function(){S.pf=old;S.pov=ov;save();plan();renderToday()})};
  $('pGo').onclick=function(){P.built=1;P.days=P.dsel.length;P.st=mon(today());P.bd=today();P.lvl0=startLvl(P);S.pov={};save();plan();renderToday();window.scrollTo(0,0)};
  function draw(){var W=planWeeks();if(!W){$('pOut').innerHTML='';return}var M=W.meta,G=P.goal,z=zones(),h='',f=S.u==='mi'?KM:1;
   var ph=[];W.forEach(function(w){var l=ph[ph.length-1];if(l&&l[0]===w.ph)l[1]++;else ph.push([w.ph,1])});
