@@ -35,6 +35,9 @@ jobs:
       - name: Add permissions
         run: python3 add_permissions.py
 
+      - name: Add the home-screen widget
+        run: python3 add_widget.py
+
       - name: Sync the app into Android
         run: npx cap sync android
 

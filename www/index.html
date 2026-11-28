@@ -604,7 +604,7 @@ function renderToday(){var el=$('tday'),W=planWeeks(),td=today(),mw=mon(td),h=''
   h+='<div class="card"><h2>This week</h2><div style="display:flex;justify-content:space-between">'+dots+'</div><small style="margin-top:8px">'+(cw?wkStats(mw).n+' of '+tot+' sessions done':'Your plan starts on '+dt(W[0].ws).toLocaleDateString(undefined,{day:'numeric',month:'short'}))+'</small><button class="link" id="tSee">See full plan</button></div>'}
  var c=calc(),r=0;RK.forEach(function(x,i){if(c.xp>=x[1])r=i});var n2=RK[r+1],pc=n2?(c.xp-RK[r][1])/(n2[1]-RK[r][1])*100:100;
  h+='<div class="card"><div class="two" style="align-items:center"><b>'+RK[r][0]+'</b><span class="muted" style="text-align:right">'+c.xp+' XP</span></div><div class="bar sm"><i style="width:'+pc+'%"></i></div><small>'+(n2?(n2[1]-c.xp)+' XP to '+n2[0]:'Top rank')+'</small></div>';
- h+=tipHtml();h+=recapHtml();el.innerHTML=h;bindRecap();bindTip();raceBind();if(!W)bindOnb();
+ h+=tipHtml();h+=recapHtml();el.innerHTML=h;bindRecap();bindTip();raceBind();if(!W)bindOnb();widgetSync();
  function toPlan(){show('goals');gtab('plan')}
  if($('tPlan'))$('tPlan').onclick=toPlan;if($('tSee'))$('tSee').onclick=toPlan;
  if($('tStart'))$('tStart').onclick=function(){if(R.on){show('timer');return}PS=nxt.s.steps;PS.type=nxt.s.type;show('timer');$('go').click()};
@@ -614,6 +614,14 @@ function renderToday(){var el=$('tday'),W=planWeeks(),td=today(),mw=mon(td),h=''
 function tones(a){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
  a.forEach(function(f,i){var o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.25;o.type='sine';o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.start(t);o.stop(t+.22)})}catch(e){}
  try{var pat=a.length>1?[150,80,150]:[120];if(window.FMNative&&FMNative.vibrate)FMNative.vibrate(pat);else if(navigator.vibrate)navigator.vibrate(pat)}catch(e){}}
+var WL='';
+function widgetSync(){try{var C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.FMWidget;if(!P||!P.update)return;
+ var W=planWeeks(),mw=mon(today()),nx=null;if(W)W.forEach(function(w){var n=wkStats(w.ws).n;w.ss.forEach(function(q){if(q.skipped)return;var d=n>0;if(n>0)n--;if(!nx&&!d&&w.ws>=mw)nx=q})});
+ var st=streaks(weekCounts()),last='';S.w.forEach(function(w){if(w.date>last)last=w.date});
+ var c=calc(),r=rk(c.xp),n2=RK[r+1],pct=n2?Math.round((c.xp-RK[r][1])/(n2[1]-RK[r][1])*100):100;
+ var d={streak:st.cur,week:mw,wkN:wkStats(mw).n,wkT:(S.pf&&S.pf.built&&S.pf.days)||3,last:last,nextDate:nx?nx.date:'',nextTitle:nx?nx.t:'',nextMin:nx?nx.min:0,hasPlan:!!W,rank:RK[r][0],xp:c.xp,xpPct:pct,toNext:n2?(n2[1]-c.xp)+' to '+n2[0]:'top rank'};
+ var k=JSON.stringify(d);if(k===WL)return;WL=k;var pr=P.update(d);if(pr&&pr.catch)pr.catch(function(){WL=''})}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'){WL='';widgetSync()}});
 function rk(x){var r=0;RK.forEach(function(a,i){if(x>=a[1])r=i});return r}
 function showPost(on){var p=$('post');if(!on){p.classList.add('hide');return}
  p.classList.remove('hide');
