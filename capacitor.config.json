@@ -1,0 +1,11 @@
+{
+  "appId": "com.firstmiles.app",
+  "appName": "First Miles",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "useLegacyBridge": true
+  }
+}
