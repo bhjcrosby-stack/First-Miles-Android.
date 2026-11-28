@@ -83,7 +83,7 @@ details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-
   <div class="card"><h2>Workouts</h2><div id="lf"></div><div id="list"></div></div>
 </section>
 
-<section class="view" id="v-timer">
+<section class="view" id="v-timer"><div id="resume"></div>
   <div class="card">
     <div class="chips" id="mode"></div>
     <div class="chips" id="presets" style="margin-top:10px"></div>
@@ -93,7 +93,7 @@ details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-
   <div class="timer" id="timer">
     <div class="phase" id="phase">Ready</div>
     <div class="clock" id="clock">0:00</div>
-    <div id="sub" style="min-height:1.4em;opacity:.85"></div><div id="gpsOut" style="min-height:1.3em;opacity:.85;font-weight:700"></div>
+    <div id="sub" style="min-height:1.4em;opacity:.85"></div><div id="gpsOut" style="min-height:1.3em;opacity:.9;font-weight:800;font-size:1.15rem"></div>
     <div class="bar"><i id="fill"></i></div>
     <div class="row"><button class="btn" id="go">Start</button><button class="btn alt hide" id="stop">Finish</button><button class="btn alt hide" id="rst">Reset</button></div>
     <button class="btn alt hide" id="skip" style="width:100%;margin-top:10px">Skip</button><button class="btn alt hide" id="logit" style="width:100%;margin-top:10px">Log this workout</button><div id="post" class="hide" style="margin-top:12px"></div>
@@ -371,7 +371,7 @@ function auStop(){AU.act=false;try{if(AU.el){AU.el.pause();AU.el.removeAttribute
 $('auB').onclick=function(){S.au=S.au===0?1:0;save();auUi()};
 
 function setPh(late){var p=R.ph[R.i];$('skip').textContent='Skip '+p.l.toLowerCase();$('timer').className='timer '+p.k;$('phase').textContent=p.l;$('sub').textContent=p.sub;R.tk=-1;R.half=0;if(!late)say(p.l+' for '+sp(p.s))}
-function tick(){var now=Date.now(),gap=now-(R.lt||now);R.lt=now;if(!R.paused)R.el+=(now-R.last)/1000;R.last=now;if(R.paused)return;
+function tick(){var now=Date.now(),gap=now-(R.lt||now);R.lt=now;if(now-(R.sv||0)>3000){R.sv=now;runSave()}if(!R.paused)R.el+=(now-R.last)/1000;R.last=now;if(R.paused)return;
   var cum=R.cum,tot=cum[cum.length-1];if(R.el>=tot-.05){R.el=tot;fin(true);return}
   var late=window.FMNative?false:gap>2500,i=R.i;while(i<cum.length-1&&R.el>=cum[i])i++;
   if(i!==R.i){R.i=i;setPh(late);if(!late&&!AU.act){var k=R.ph[i].k;tones(k==='work'?[660,880]:[600,440])}}
@@ -386,12 +386,33 @@ function unlock(){try{R.wake&&R.wake.release()}catch(e){}R.wake=null}
 $('go').onclick=function(){
   if(!R.on){unlockAudio();R.pt=PS?PS.type:null;R.ph=phases();R.cum=[];var cs=0;R.ph.forEach(function(p){cs+=p.s;R.cum.push(cs)});R.i=0;R.on=1;R.paused=0;R.el=0;R.sk=0;R.last=Date.now();R.lt=R.last;
     $('go').textContent='Pause';$('stop').classList.remove('hide');$('rst').classList.remove('hide');$('skip').classList.remove('hide');$('logit').classList.add('hide');$('post').classList.add('hide');setPh();auStart();if(!AU.act)tones([660,880]);lock();gpsStart();try{history.pushState({fm:1},'')}catch(e){}R.id=setInterval(tick,250);tick()}
-  else if(!R.paused){var t0=Date.now();R.el+=(t0-R.last)/1000;R.last=t0;R.paused=1;auPause();$('go').textContent='Resume';$('sub').textContent='Paused'}
-  else{R.paused=0;R.last=Date.now();R.lt=R.last;GP.last=null;GP.tm=0;auResume();$('go').textContent='Pause';var p=R.ph[R.i];$('sub').textContent=p.sub}
+  else if(!R.paused){var t0=Date.now();R.el+=(t0-R.last)/1000;R.last=t0;R.paused=1;auPause();$('go').textContent='Resume';$('sub').textContent='Paused';runSave()}
+  else{R.paused=0;R.last=Date.now();R.lt=R.last;GP.last=null;GP.tm=0;GP.h=[];GP.cp=0;auResume();$('go').textContent='Pause';var p=R.ph[R.i];$('sub').textContent=p.sub}
 };
 $('stop').onclick=function(){fin(false)};
+function runKey(){return K+'-run'}
+function runSave(){if(!R.on||!R.ph||!R.cum)return;try{localStorage.setItem(runKey(),JSON.stringify({ph:R.ph,cum:R.cum,el:elNow(),paused:R.paused?1:0,at:Date.now(),pt:R.pt||null,sk:R.sk||0,T:{mode:T.mode,work:T.work,rest:T.rest,reps:T.reps},gp:{on:GP.on?1:0,d:GP.d||0,next:GP.next||1,sp:GP.sp||[],lt:GP.lt||0,u:GP.u||S.u}}))}catch(e){}}
+function runClear(){try{localStorage.removeItem(runKey())}catch(e){}}
+function runLoad(){if(R.on)return null;try{var x=JSON.parse(localStorage.getItem(runKey()));if(!x||!Array.isArray(x.ph)||!x.ph.length||!Array.isArray(x.cum)||Date.now()-x.at>432e5){if(x)runClear();return null}return x}catch(e){return null}}
+function runElapsed(x){var tot=x.cum[x.cum.length-1];return Math.min(tot,x.paused?x.el:x.el+(Date.now()-x.at)/1000)}
+function resumeHtml(){var x=runLoad();if(!x)return'';var el=runElapsed(x),tot=x.cum[x.cum.length-1];
+ return '<div class="card warn" style="margin-top:0;margin-bottom:14px"><b>Your workout was interrupted</b><small>'+dur(x.el)+' done'+(x.gp&&x.gp.d>0.01?' · '+tu(x.gp.d).toFixed(2)+' '+S.u:'')+(el>=tot?'. It would have finished by now.':'. Pick up where you left off.')+'</small><div class="row" style="margin-top:10px"><button class="btn" data-rs="go">'+(el>=tot?'Finish and log':'Resume')+'</button><button class="btn alt" data-rs="'+(el>=tot?'no':'end')+'" style="background:var(--card);border:1px solid var(--line)">'+(el>=tot?'Discard':'End it here')+'</button></div>'+(el>=tot?'':'<button class="link" data-rs="no">Discard</button>')+'</div>'}
+function resumeBind(root){root.querySelectorAll('[data-rs]').forEach(function(b){b.onclick=function(){var a=b.dataset.rs;
+ if(a==='no'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to discard';return}runClear();resumeUi();renderToday();return}
+ runResume();if(a==='end'&&R.on)fin(false)}})}
+function resumeUi(){var h=resumeHtml();$('resume').innerHTML=h;resumeBind($('resume'))}
+function runResume(){var x=runLoad();if(!x)return;runClear();PS=null;
+ R.ph=x.ph;R.cum=x.cum;R.pt=x.pt;R.sk=x.sk||0;R.on=1;R.paused=x.paused?1:0;R.el=runElapsed(x);R.last=Date.now();R.lt=R.last;R.i=0;R.half=1;
+ while(R.i<R.cum.length-1&&R.el>=R.cum[R.i])R.i++;if(x.T){T.mode=x.T.mode;T.work=x.T.work;T.rest=x.T.rest;T.reps=x.T.reps}
+ var g=x.gp||{};GP.on=g.on?1:0;GP.d=g.d||0;GP.next=g.next||1;GP.sp=g.sp||[];GP.lt=g.lt||0;GP.u=g.u||S.u;GP.last=null;GP.tm=0;GP.h=[];
+ $('gps').textContent=GP.on?'On':'Off';$('gps').classList.toggle('on',!!GP.on);
+ $('go').textContent=R.paused?'Resume':'Pause';['stop','rst','skip'].forEach(function(i){$(i).classList.remove('hide')});$('logit').classList.add('hide');$('post').classList.add('hide');
+ show('timer');resumeUi();setPh(true);if(R.paused)$('sub').textContent='Paused';
+ if(window.FMNative)FMNative.start(gpsPos,gpsErr,!!GP.on);else if(GP.on)bStart();gpsTxt(GP.on&&!(GP.d>0)?'Finding your GPS signal…':'');
+ lock();try{history.pushState({fm:1},'')}catch(e){}R.id=setInterval(tick,250);tick();if(R.on&&!R.paused)say('Workout resumed. '+R.ph[R.i].l)}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')runSave()});
 $('skip').onclick=function(){if(!R.on)return;if(R.paused)$('go').click();var p=R.ph[R.i];if(p&&p.k==='work')R.sk=1;R.el=R.cum[R.i];R.last=Date.now();tick()};
-function fin(done){R.full=done&&!R.sk;$('skip').classList.add('hide');PS=null;clearInterval(R.id);unlock();gpsStop();var wasA=AU.act;auStop();say(done?'Workout complete':'Workout stopped');R.on=0;R.paused=0;if(done&&!wasA)tones([660,880,1100]);
+function fin(done){runClear();R.full=done&&!R.sk;$('skip').classList.add('hide');PS=null;clearInterval(R.id);unlock();gpsStop();var wasA=AU.act;auStop();say(done?'Workout complete':'Workout stopped');R.on=0;R.paused=0;if(done&&!wasA)tones([660,880,1100]);
   $('timer').className='timer';$('phase').textContent=done?'Nice work':'Stopped';$('clock').textContent=dur(R.el);$('sub').textContent='Time on the clock';$('fill').style.width='0%';
   $('go').textContent='Start again';$('stop').classList.add('hide');$('rst').classList.add('hide');$('logit').classList.add('hide');showPost(R.el>=30)}
 $('logit').onclick=function(){openSheet(null,{type:R.pt||(T.mode==='drill'?'Drills':'Run'),sec:Math.round(R.el),dist:GP.d,splits:GP.sp&&GP.sp.length>1?GP.sp.slice():null,su:GP.u,plan:(!R.pt&&T.mode==='interval'&&R.full)?{work:T.work,rest:T.rest,reps:T.reps}:null})};
@@ -420,7 +441,7 @@ $('cueAll').onclick=function(){unlockAudio();setTimeout(function(){var st=ac?ac.
   var vib=(window.FMNative&&FMNative.vibrate)?'phone':(navigator.vibrate?'browser':'no');var sv=V;V=true;var vp=say('Run for 4 minutes');V=sv;
   $('cueMsg').textContent='Beep: '+(st==='running'?'playing':'blocked ('+st+')')+' \u00b7 Vibrate: '+vib+' \u00b7 Voice: '+vp+' \u00b7 '+(window.FMNative?'Android app':'browser')+' \u00b7 '+(window.FMDebug||(window.Capacitor?'native.js did not load':'plain browser'))},150)};
 $('vcTest').onclick=function(){var s=V;V=true;say('Run for 4 minutes');V=s};
-$('vc').onclick=function(){V=!V;$('vc').textContent=V?'On':'Off';$('vc').classList.toggle('on',V);if(V)say('Voice cues on')};
+$('vc').onclick=function(){V=!V;S.vc=V?1:0;save();$('vc').textContent=V?'On':'Off';$('vc').classList.toggle('on',V);if(V)say('Voice cues on')};
 
 function guard(wk){var pw=addDays(wk,-7),a=[0,0],b=[0,0];
  S.w.forEach(function(w){if(w.type!=='Run')return;var k=mon(w.date);if(k===wk){a[0]+=w.dist||0;a[1]+=w.sec||0}else if(k===pw){b[0]+=w.dist||0;b[1]+=w.sec||0}});
@@ -462,18 +483,20 @@ $('gps').onclick=function(){GP.on=GP.on?0:1;S.gps=GP.on;save();gpsUi();if(!R.on)
  if(GP.on){GP.last=null;GP.tm=0;if(!window.FMNative)bStart();gpsTxt(GP.d>0?'':'Finding your GPS signal…')}
  else{if(!window.FMNative)bStop();gpsTxt('GPS off')}};
 function elNow(){return R.paused||!R.on?R.el:R.el+(Date.now()-R.last)/1000}
-function gpsTxt(note){var t='';if(GP.d>0||GP.last){var u=tu(GP.d);t=u.toFixed(2)+' '+S.u+(u>0.05?' · '+pace(elNow(),GP.d,S.u)+' /'+S.u:'')}
+function gpsTxt(note){var t='';if(GP.d>0||GP.last){var u=tu(GP.d),f=S.u==='mi'?KM:1,cp=GP.cp&&elNow()-GP.cpAt<30?mmss(Math.round(GP.cp*f)):'';t=u.toFixed(2)+' '+S.u+(u>0.05?(cp?' · now '+cp+' /'+S.u+' · avg ':' · ')+pace(elNow(),GP.d,S.u)+' /'+S.u:'')}
  $('gpsOut').textContent=t&&note?t+' · '+note:(t||note||'')}
 function gpsErr(msg,fatal){$('gpsOut').textContent=msg;if(fatal&&GP.on){GP.on=0;$('gps').textContent='Off';$('gps').classList.remove('on')}}
 function gpsPos(c){if(R.on&&!R.paused)tick();if(!GP.on||R.paused||!R.on)return;var ac=c.accuracy,tm=c.time||0;
   if(ac!=null&&ac>30){gpsTxt(GP.last?'weak GPS signal':ac>=1000?'Your phone is only sharing approximate location. In Settings → Apps → First Miles → Location, turn on Use precise location.':'Weak GPS signal (±'+Math.round(ac)+' m). Head outside, away from tall buildings.');return}
   if(GP.last){var dd=hav(GP.last[0],GP.last[1],c.latitude,c.longitude);if(dd<0.004){gpsTxt();return}if(tm&&GP.tm&&tm>GP.tm&&dd/((tm-GP.tm)/1000)>0.012)return;GP.d+=dd}
-  GP.last=[c.latitude,c.longitude];GP.tm=tm;gpsTxt();var u=tu(GP.d),el=elNow();
+  GP.last=[c.latitude,c.longitude];GP.tm=tm;var el=elNow();GP.h=(GP.h||[]).filter(function(q){return el-q[0]<=60});GP.h.push([el,GP.d]);
+  var h0=GP.h[0];if(h0&&el-h0[0]>=15&&GP.d-h0[1]>0.01){GP.cp=(el-h0[0])/(GP.d-h0[1]);GP.cpAt=el}
+  gpsTxt();var u=tu(GP.d);
   if(u>=GP.next){var q=Math.round(el/u);say(GP.next+(S.u==='mi'?' mile':' kilometre')+(GP.next>1?'s':'')+'. Average pace '+Math.floor(q/60)+' minutes '+q%60+' seconds.');GP.sp.push(Math.round(el-GP.lt));GP.lt=el;GP.next++}}
 function bStart(){if(!navigator.geolocation||GP.id!=null)return;
  GP.id=navigator.geolocation.watchPosition(function(p){gpsPos(p.coords)},function(e){if(e&&e.code===1)gpsErr('GPS blocked. Allow location for this page.',true);else gpsErr('Looking for a GPS signal…',false)},{enableHighAccuracy:true,maximumAge:2000})}
 function bStop(){if(GP.id!=null){try{navigator.geolocation.clearWatch(GP.id)}catch(e){}GP.id=null}}
-function gpsStart(){GP.d=0;GP.last=null;GP.tm=0;GP.next=1;GP.sp=[];GP.lt=0;GP.u=S.u;$('gpsOut').textContent=GP.on?'Finding your GPS signal…':'';
+function gpsStart(){GP.d=0;GP.last=null;GP.tm=0;GP.h=[];GP.cp=0;GP.next=1;GP.sp=[];GP.lt=0;GP.u=S.u;$('gpsOut').textContent=GP.on?'Finding your GPS signal…':'';
  if(window.FMNative){FMNative.start(gpsPos,gpsErr,!!GP.on);return}
  if(GP.on)bStart()}
 function gpsStop(){if(window.FMNative){FMNative.stop()}bStop()}
@@ -520,7 +543,7 @@ function bosses(){var best=0,mx=0;S.w.forEach(function(w){if(w.type==='Run'){if(
  var B2=[['Boss 1: First continuous 1K',best/1],['Boss 2: First continuous 2K',best/2],['Boss 3: 25 minutes moving',mx/1500],['Final boss: Continuous 5K',best/5]];
  $('ms').innerHTML=B2.map(function(b){var p=Math.min(100,b[1]*100);return '<div style="margin:10px 0"><b>'+(p>=100?'✓ ':'')+b[0]+'</b><div class="bar sm"><i style="width:'+p+'%"></i></div><small>'+(p>=100?'Defeated':Math.round(p)+'%')+'</small></div>'}).join('')}
 $('sGhost').onclick=function(){S.ghost=S.ghost===editId?null:editId;save();closeSheet();renderAll()};
-$('rst').onclick=function(){var rb=$('rst');if(R.on&&R.el>=30&&rb.dataset.arm!=='1'){rb.dataset.arm='1';rb.textContent='Discard? Tap again';setTimeout(function(){rb.dataset.arm='';rb.textContent='Reset'},4000);return}rb.dataset.arm='';rb.textContent='Reset';PS=null;clearInterval(R.id);auStop();unlock();gpsStop();try{speechSynthesis.cancel()}catch(e){}try{if(window.FMNative&&FMNative.hush)FMNative.hush()}catch(e){}R.on=0;R.paused=0;R.el=0;GP.d=0;
+$('rst').onclick=function(){var rb=$('rst');if(R.on&&R.el>=30&&rb.dataset.arm!=='1'){rb.dataset.arm='1';rb.textContent='Discard? Tap again';setTimeout(function(){rb.dataset.arm='';rb.textContent='Reset'},4000);return}rb.dataset.arm='';rb.textContent='Reset';runClear();PS=null;clearInterval(R.id);auStop();unlock();gpsStop();try{speechSynthesis.cancel()}catch(e){}try{if(window.FMNative&&FMNative.hush)FMNative.hush()}catch(e){}R.on=0;R.paused=0;R.el=0;GP.d=0;
  $('timer').className='timer';$('phase').textContent='Ready';$('sub').textContent='';$('gpsOut').textContent='';$('fill').style.width='0%';
  $('go').textContent='Start';$('stop').classList.add('hide');$('rst').classList.add('hide');$('skip').classList.add('hide');$('logit').classList.add('hide');$('post').classList.add('hide');renderTimerSetup()};
 var CH=['Finish the last 3 minutes at a smooth, relaxed jog','Do 2 extra rounds of calf raises after drills','Run the first round slower than feels natural','Keep your shoulders loose and hands soft for a whole round','Pick a lamp-post, jog to it, then walk to the next one','Breathe in for 3 steps and out for 3 steps for one round','Run tall: imagine a string lifting the top of your head','Finish with 5 minutes of easy walking and stretching'];
@@ -636,14 +659,14 @@ function renderToday(){var el=$('tday'),W=planWeeks(),td=today(),mw=mon(td),h=''
  else{W.forEach(function(w){var n=wkStats(w.ws).n;if(w.ws===mw)cw=w;w.ss.forEach(function(s){if(s.skipped)return;s.done=n>0;if(n>0)n--;if(!nxt&&!s.done&&w.ws>=mw)nxt={s:s,w:w}})});
   if(nxt){var s=nxt.s;hero=box+'<small style="color:inherit;font-weight:700">'+(s.date<td?'Catch up':dl(s.date))+' · Week '+nxt.w.i+'</small><h2 style="font-size:1.7rem;margin:2px 0">'+esc(s.t)+'</h2><div style="font-weight:700">'+s.min+' min</div><div style="font-size:.9rem;margin:2px 0 8px">'+esc(effTxt(s))+'</div>'+sumSteps(s).map(function(t){return '<div style="padding:6px 0;border-top:1px solid rgba(0,0,0,.15)">'+t+'</div>'}).join('')+'<button class="btn" id="tStart" style="background:var(--run-ink);color:var(--run);width:100%;margin-top:14px">Start workout</button><div style="display:flex;gap:6px;margin-top:6px"><button class="link" id="tMove" style="color:inherit">Move</button><button class="link" id="tSkip" style="color:inherit">Skip</button></div><div id="tDays" class="chips hide" style="margin-top:6px"></div></div>'}
   else hero=box+'<h2 style="font-size:1.5rem;margin:0 0 6px">Plan complete</h2><p style="margin:0">Every session is done. Build a new plan from the Goals tab.</p></div>'}
- h+=hero+raceHtml();
+ h+=resumeHtml()+hero+raceHtml();
  if(W){var dots='',dn=0,tot=cw?cw.ss.filter(function(x){return !x.skipped}).length:0;
   for(var d=0;d<7;d++){var dd=addDays(mw,d),se=cw?cw.ss.filter(function(x){return x.date===dd&&!x.skipped})[0]:null;if(se&&se.done)dn++;
    dots+='<div class="muted" style="text-align:center;font-size:.78rem"><span class="dot'+(se&&se.done?' on':'')+'" style="display:block;margin:0 auto 4px;'+(dd===td?'border-color:var(--ink);':se?'border-color:var(--muted);':'')+'"></span>'+'MTWTFSS'.charAt(d)+'</div>'}
   h+='<div class="card"><h2>This week</h2><div style="display:flex;justify-content:space-between">'+dots+'</div><small style="margin-top:8px">'+(cw?wkStats(mw).n+' of '+tot+' sessions done':'Your plan starts on '+dt(W[0].ws).toLocaleDateString(undefined,{day:'numeric',month:'short'}))+'</small><button class="link" id="tSee">See full plan</button></div>'}
  var c=calc(),r=0;RK.forEach(function(x,i){if(c.xp>=x[1])r=i});var n2=RK[r+1],pc=n2?(c.xp-RK[r][1])/(n2[1]-RK[r][1])*100:100;
  h+='<div class="card"><div class="two" style="align-items:center"><b>'+RK[r][0]+'</b><span class="muted" style="text-align:right">'+c.xp+' XP</span></div><div class="bar sm"><i style="width:'+pc+'%"></i></div><small>'+(n2?(n2[1]-c.xp)+' XP to '+n2[0]:'Top rank')+'</small></div>';
- h+=tipHtml();h+=recapHtml();el.innerHTML=h;bindRecap();bindTip();raceBind();if(!W)bindOnb();widgetSync();
+ h+=tipHtml();h+=recapHtml();el.innerHTML=h;resumeBind(el);bindRecap();bindTip();raceBind();if(!W)bindOnb();widgetSync();
  function toPlan(){show('goals');gtab('plan')}
  if($('tPlan'))$('tPlan').onclick=toPlan;if($('tSee'))$('tSee').onclick=toPlan;
  if($('tStart'))$('tStart').onclick=function(){if(R.on){show('timer');return}PS=nxt.s.steps;PS.type=nxt.s.type;show('timer');$('go').click()};
@@ -666,7 +689,8 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 function rk(x){var r=0;RK.forEach(function(a,i){if(x>=a[1])r=i});return r}
 function showPost(on){var p=$('post');if(!on){p.classList.add('hide');return}
  p.classList.remove('hide');
- p.innerHTML='<div style="font-weight:800;margin-bottom:8px">How did it feel?</div><div class="chips" style="justify-content:center">'+[['e','Easy'],['o','Just right'],['h','Hard']].map(function(x){return '<button class="chip" data-f="'+x[0]+'" style="color:var(--ink)">'+x[1]+'</button>'}).join('')+'</div><button class="link" id="pDet" style="color:inherit">Add details instead</button>';
+ var sm=dur(R.el)+(GP.d>0.05?' \u00b7 '+tu(GP.d).toFixed(2)+' '+S.u+' \u00b7 '+pace(R.el,GP.d,S.u)+' /'+S.u:'');
+ p.innerHTML='<div style="font-size:1.25rem;font-weight:800;margin-bottom:10px">'+sm+'</div><div style="font-weight:800;margin-bottom:8px">How did it feel?</div><div class="chips" style="justify-content:center">'+[['e','Easy'],['o','Just right'],['h','Hard']].map(function(x){return '<button class="chip" data-f="'+x[0]+'" style="color:var(--ink)">'+x[1]+'</button>'}).join('')+'</div><button class="link" id="pDet" style="color:inherit">Add details instead</button>';
  p.querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){autoLog(b.dataset.f)}});
  $('pDet').onclick=function(){$('logit').click()}}
 function autoLog(f){var typ=R.pt||(T.mode==='drill'?'Drills':'Run'),x0=calc().xp,wk=R.ph.filter(function(q){return q.k==='work'}),
@@ -859,7 +883,7 @@ $('sCsv').onchange=function(e){var f=e.target.files[0];if(!f)return;var rd=new F
  catch(err){$('sMsg').textContent='That doesn’t look like Strava’s activities.csv. Nothing was changed.'}};rd.readAsText(f);e.target.value=''};
 
 applyDisp();
-function renderAll(){auUi();gpsUi();renderLog();renderGoals();renderGear();renderTimerSetup();suggest();renderToday();gtab(GT);
+function renderAll(){auUi();gpsUi();resumeUi();V=S.vc!==0;$('vc').textContent=V?'On':'Off';$('vc').classList.toggle('on',V);renderLog();renderGoals();renderGear();renderTimerSetup();suggest();renderToday();gtab(GT);
  var h1=document.querySelector('h1');h1.textContent=(prof===1||pnames[0]!=='Me')?'First Miles · '+pnames[prof]:'First Miles'}
 renderAll();
 })();
