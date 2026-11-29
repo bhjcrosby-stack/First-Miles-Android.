@@ -27,6 +27,8 @@ jobs:
       - name: Add the phone voice and vibration plugins (optional)
         run: |
           npm install @capacitor/haptics@^7 --legacy-peer-deps || echo "haptics plugin skipped"
+          npm install @capacitor/filesystem@^7 @capacitor/share@^7 --legacy-peer-deps || echo "backup plugins skipped"
+          npm install @capacitor/local-notifications@^7 --legacy-peer-deps || echo "notifications plugin skipped"
           npm install @capacitor-community/text-to-speech@7 --legacy-peer-deps || npm install @capacitor-community/text-to-speech@6 --legacy-peer-deps || echo "text-to-speech plugin skipped"
 
       - name: Create the Android project

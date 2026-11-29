@@ -6,7 +6,7 @@ JAVA = os.path.join(APP, 'java', 'com', 'firstmiles', 'app')
 os.makedirs(JAVA, exist_ok=True)
 for f in os.listdir(os.path.join(HERE, 'widget', 'java')):
     shutil.copy(os.path.join(HERE, 'widget', 'java', f), os.path.join(JAVA, f))
-for sub in ('layout', 'xml', 'drawable', 'values'):
+for sub in sorted(os.listdir(os.path.join(HERE, 'widget', 'res'))):
     src = os.path.join(HERE, 'widget', 'res', sub)
     dst = os.path.join(APP, 'res', sub)
     os.makedirs(dst, exist_ok=True)

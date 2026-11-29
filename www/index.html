@@ -66,6 +66,7 @@ textarea{min-height:90px;font-family:ui-monospace,monospace;font-size:.8rem}
 :root[data-hc="1"]{--muted:var(--ink);--line:var(--ink)}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:488px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 14px;display:none;align-items:center;justify-content:space-between;gap:10px;z-index:30}
 #toast.on{display:flex}
+.gsub{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}#gMore>summary{display:block}#gMore>summary h2::after{content:' \25BE';color:var(--muted);font-size:.9em}#gMore[open]>summary h2::after{content:' \25B4'}
 details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-marker{display:none}
 .wkd{border-top:1px solid var(--line);padding:8px 0}.wkd>summary{padding:4px 0}.wkd>summary::before{content:'\25B8  ';color:var(--muted)}.wkd[open]>summary::before{content:'\25BE  '}
 .ps>summary{padding:8px 0 8px 14px;font-weight:600}.ps[open]>summary{font-weight:800}
@@ -88,7 +89,7 @@ details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-
     <div class="chips" id="mode"></div>
     <div class="chips" id="presets" style="margin-top:10px"></div>
     <div id="steps" style="margin-top:8px"></div>
-    <small id="tnote" style="margin-top:6px"></small><div class="set"><span>Voice cues</span><span><button class="chip" id="vcTest">Test</button> <button class="chip on" id="vc">On</button></span></div><small id="vcMsg"></small><div class="set"><span>Screen-off cues</span><button class="chip on" id="auB">On</button></div><small id="auMsg">Plays the beeps as an audio track so they keep sounding with the screen locked. Keep your volume up.</small><div class="set"><span>Test all cues</span><button class="chip" id="cueAll">Test</button></div><small id="cueMsg">Plays a beep, vibrates and speaks, then says which of them worked.</small><div class="set"><span>Track with GPS</span><button class="chip" id="gps">Off</button></div><div id="next" class="badge on hide" style="margin-top:12px"></div><button class="chip" id="roll" style="margin-top:12px">Roll a challenge</button><small id="rollOut" style="margin-top:6px;font-weight:700"></small>
+    <small id="tnote" style="margin-top:6px"></small><div class="set"><span>Voice cues</span><span><button class="chip" id="vcTest">Test</button> <button class="chip on" id="vc">On</button></span></div><small id="vcMsg"></small><div class="set"><span>Pace updates (GPS on)</span><span class="chips" id="puC" style="margin:0"></span></div><div class="set"><span>Screen-off cues</span><button class="chip on" id="auB">On</button></div><small id="auMsg">Plays the beeps as an audio track so they keep sounding with the screen locked. Keep your volume up.</small><div class="set"><span>Test all cues</span><button class="chip" id="cueAll">Test</button></div><small id="cueMsg">Plays a beep, vibrates and speaks, then says which of them worked.</small><div class="set"><span>Track with GPS</span><button class="chip" id="gps">Off</button></div><div id="next" class="badge on hide" style="margin-top:12px"></div><button class="chip" id="roll" style="margin-top:12px">Roll a challenge</button><small id="rollOut" style="margin-top:6px;font-weight:700"></small>
   </div>
   <div class="timer" id="timer">
     <div class="phase" id="phase">Ready</div>
@@ -105,22 +106,27 @@ details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-
 <section class="view" id="v-goals">
   <div class="card" id="xp" style="margin-top:0"></div>
   <div class="card" id="qg"></div>
-  <div class="card" id="charts"></div>
-  <div class="card" id="jr"></div>
-  <div class="card"><h2>Road to 5K</h2><small style="margin:-6px 0 6px">Continuous means no walk breaks</small><div id="ms"></div></div>
-  <div class="card"><h2>Personal bests</h2><div class="grid" id="pbs"></div></div>
-  <div class="card"><h2>Virtual journey</h2><div id="route"></div></div>
-  <div class="card hide" id="pred"></div>
   <div class="card"><h2 id="stTitle">Weekly streak</h2><small id="stSub" style="margin:-6px 0 8px"></small><div id="cal"></div></div>
+  <div class="card"><h2>Personal bests</h2><div class="grid" id="pbs"></div></div>
+  <div class="card" id="charts"></div>
+  <details class="card" id="gMore"><summary><h2 style="margin:0">More</h2><small>Journal, Road to 5K, virtual journey and race predictor</small></summary>
+    <div class="gsub" id="jr"></div>
+    <div class="gsub"><h2>Road to 5K</h2><small style="margin:-6px 0 6px">Continuous means no walk breaks</small><div id="ms"></div></div>
+    <div class="gsub"><h2>Virtual journey</h2><div id="route"></div></div>
+    <div class="gsub hide" id="pred"></div>
+  </details>
 </section>
 
 <section class="view" id="v-gear">
   <div class="card"><h2>Shoes</h2><div id="shoes"></div>
     <div class="two" style="margin-top:12px"><input type="text" id="newShoe" placeholder="Shoe name" aria-label="New shoe name"><button class="btn" id="addShoe" style="flex:0 0 auto;padding:12px 18px">Add</button></div>
     <small style="margin-top:8px">Shoes are flagged at 500 mi (805 km).</small></div>
+  <div class="card" id="rem"></div>
   <div class="card" id="disp"></div>
   <div class="card" id="prof"></div>
-  <div class="card"><h2>Backup</h2>
+  <div class="card" id="bkCard"><h2>Backup</h2>
+    <button class="btn" id="bkSave" style="width:100%">Save backup file</button><small id="bkMsg" style="margin-top:6px"></small>
+    <label class="f" for="bkFile">Restore from a backup file</label><input type="file" id="bkFile" accept=".json,application/json,text/plain">
     <div class="row"><button class="btn alt" id="cpJson" style="background:var(--card);border:1px solid var(--line)">Copy JSON</button><button class="btn alt" id="cpCsv" style="background:var(--card);border:1px solid var(--line)">Copy CSV</button></div>
     <label class="f" for="sCsv">Import a Strava export (activities.csv)</label><input type="file" id="sCsv" accept=".csv,text/csv"><small id="sMsg" style="margin-top:6px"></small>
     <label class="f" for="io">Paste JSON here to restore</label><textarea id="io" spellcheck="false"></textarea>
@@ -197,7 +203,7 @@ function renderLog(){renderLF();
     var line=[w.dist?tu(w.dist).toFixed(2)+' '+S.u:'',dur(w.sec)].filter(Boolean).join(' · ');
     var pc=(w.type==='Run'&&w.dist&&w.sec)?'<small>'+paceBoth(w.sec,w.dist)+'</small>':'';
     var tags=[w.type==='Run'&&w.cont?'Continuous':'',w.cold?'Cold grit':'',w.legs?'Legs: '+w.legs:'',w.br?'Breath: '+w.br:''].filter(Boolean).map(function(t){return '<span class="tag">'+esc(t)+'</span>'}).join('');
-    return '<button class="entry" data-id="'+w.id+'"><span><b>'+esc(w.type)+'</b> <span class="muted">'+d+'</span><br>'+line+pc+tags+splitSvg(w)+(w.note?'<small>'+esc(w.note)+'</small>':'')+'</span><span class="muted">Edit</span></button>';
+    return '<button class="entry" data-id="'+w.id+'"><span><b>'+esc(w.type)+'</b> <span class="muted">'+d+'</span><br>'+line+pc+tags+(w.route?routeSvg(w.route,260,120):'')+splitSvg(w)+(w.note?'<small>'+esc(w.note)+'</small>':'')+'</span><span class="muted">Edit</span></button>';
   }).join(''):'<p class="muted">'+(S.w.length?'Nothing matches those filters.':'No workouts yet. Tap + Log workout after your next session.')+'</p>';
   document.querySelectorAll('.entry').forEach(function(b){b.onclick=function(){openSheet(b.dataset.id)}});
 }
@@ -206,7 +212,7 @@ function renderLog(){renderLF();
 var F={},editId=null;
 function openSheet(id,pre){
   editId=id||null;var w=id?S.w.filter(function(a){return a.id===id})[0]:null;
-  F=w?{type:w.type,legs:w.legs||'',br:w.br||'',cont:!!w.cont,plan:w.plan||null,splits:w.splits||null,su:w.su||''}:{type:(pre&&pre.type)||'Run',legs:'',br:'',cont:false,plan:(pre&&pre.plan)||null,splits:(pre&&pre.splits)||null,su:(pre&&pre.su)||''};
+  F=w?{type:w.type,legs:w.legs||'',br:w.br||'',cont:!!w.cont,plan:w.plan||null,splits:w.splits||null,su:w.su||'',route:w.route||null}:{type:(pre&&pre.type)||'Run',legs:'',br:'',cont:false,plan:(pre&&pre.plan)||null,splits:(pre&&pre.splits)||null,su:(pre&&pre.su)||'',route:(pre&&pre.route)||null};
   F.cold=!!(w&&w.cold);$('sTitle').textContent=w?'Edit workout':'Log workout';
   $('fDate').value=w?w.date:(pre&&pre.date)||today();
   $('fDist').value=w&&w.dist?+tu(w.dist).toFixed(2):(pre&&pre.dist?+tu(pre.dist).toFixed(2):'');var el0=w?w.elev:pre&&pre.elev;$('fElev').value=el0?Math.round(S.u==='mi'?el0*3.28084:el0):'';
@@ -236,7 +242,7 @@ $('sSave').onclick=function(){
   if((+$('fDist').value<0)||(+$('fMin').value<0)||(+$('fSec').value<0)){$('pv').textContent='Distance and time can\u2019t be negative.';return}
   var d=fu(+$('fDist').value||0),s=secs();
   if(!d&&!s){$('pv').textContent='Add a distance or a time first.';return}
-  var rec={id:editId||('w'+Date.now()),ts:Date.now(),type:F.type,date:$('fDate').value||today(),dist:d,sec:s,legs:F.legs,br:F.br,note:$('fNote').value.trim(),cont:F.type==='Run'&&F.cont,shoe:F.type==='Run'?$('fShoe').value:'',plan:F.plan||null,splits:F.splits||null,su:F.su||'',cold:!!F.cold,elev:S.u==='mi'?(+$('fElev').value||0)/3.28084:(+$('fElev').value||0)};
+  var rec={id:editId||('w'+Date.now()),ts:Date.now(),type:F.type,date:$('fDate').value||today(),dist:d,sec:s,legs:F.legs,br:F.br,note:$('fNote').value.trim(),cont:F.type==='Run'&&F.cont,shoe:F.type==='Run'?$('fShoe').value:'',plan:F.plan||null,route:F.route||null,splits:F.splits||null,su:F.su||'',cold:!!F.cold,elev:S.u==='mi'?(+$('fElev').value||0)/3.28084:(+$('fElev').value||0)};
   var mb=msKeys();if(editId){S.w=S.w.map(function(w){return w.id===editId?rec:w})}else S.w.push(rec);jrSync(mb);
   save();closeSheet();renderAll();show('log');
 };
@@ -271,7 +277,7 @@ function renderGoals(){
   route();pred();bosses();renderXP();renderQG();charts();plan();renderJr();$('stTitle').textContent='Weekly streak: '+st.cur+(st.cur===1?' week':' weeks');
   $('stSub').textContent='A week counts when you log 3 workouts. Best streak: '+st.best+'.';
   var wk=mon(today()),h='';
-  for(var i=11;i>=0;i--){var s=addDays(wk,-7*i),n=C[s]||0,dots='';
+  for(var i=5;i>=0;i--){var s=addDays(wk,-7*i),n=C[s]||0,dots='';
     for(var d=0;d<7;d++){var day=addDays(s,d);var on=S.w.some(function(w){return w.date===day});dots+='<span class="dot'+(on?' on':'')+'"></span>'}
     h+='<div class="wk'+(n>=3?' hit':'')+'"><span class="lbl">'+dt(s).toLocaleDateString(undefined,{month:'short',day:'numeric'})+'</span><span class="ds">'+dots+'</span><span class="ct">'+(n>=3?'✓ ':'')+n+'/3</span></div>'}
   $('cal').innerHTML='<small style="margin-bottom:4px">M T W T F S S</small>'+h;
@@ -305,6 +311,22 @@ function copy(t,label){$('io').value=t;
   if(!ok){try{$('io').select();ok=document.execCommand('copy')}catch(e){}}
   $('ioMsg').textContent=ok?label+' copied. Paste it into Notes or email it to yourself.':label+' is in the box above: select all and copy it.';}
 $('cpJson').onclick=function(){copy(exportJson(),'JSON')};
+function bkName(){return 'first-miles-backup-'+today()+'.json'}
+function bkDone(){S.bk=today();save();renderToday()}
+$('bkSave').onclick=function(){var data=exportJson(),C=window.Capacitor,Pl=C&&C.Plugins;
+ if(window.FMNative&&Pl&&Pl.Filesystem&&Pl.Share){$('bkMsg').textContent='Opening the share menu…';
+  Pl.Filesystem.writeFile({path:bkName(),data:data,directory:'CACHE',encoding:'utf8'}).then(function(r){return Pl.Share.share({title:'First Miles backup',text:'First Miles backup '+today(),files:[r.uri],dialogTitle:'Save your backup'})})
+  .then(function(){bkDone();$('bkMsg').textContent='Done. Save it to Google Drive, Files or email so it’s safe if you lose or change your phone.'},
+   function(e){var m=String(e&&e.message||e||'');$('bkMsg').textContent=/cancel/i.test(m)?'Cancelled. Nothing was saved.':'Couldn’t open the share menu ('+m+'). Use Copy JSON below instead.'});return}
+ try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=bkName();document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);bkDone();$('bkMsg').textContent='Downloaded '+bkName()+'. Keep it somewhere safe.'}
+ catch(e){$('bkMsg').textContent='Download failed. Use Copy JSON below instead.'}};
+$('bkFile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader();
+ rd.onload=function(){var x=null;try{x=JSON.parse(rd.result)}catch(e){}
+  if(!x||!Array.isArray(x.w)||!Array.isArray(x.shoes)){$('bkMsg').textContent='That file isn’t a First Miles backup. Nothing was changed.';return}
+  $('io').value=rd.result;$('imp').dataset.arm='1';$('imp').textContent='Tap to replace your data with this backup';
+  $('bkMsg').textContent='Backup loaded: '+x.w.length+' workouts. Tap the button below to restore it. This replaces what’s on this phone.';$('imp').scrollIntoView({block:'center'})};
+ rd.readAsText(f);this.value=''};
 $('cpCsv').onclick=function(){copy(exportCsv(),'CSV')};
 $('imp').onclick=function(){
   if($('imp').dataset.arm!=='1'){$('imp').dataset.arm='1';$('imp').textContent='Tap again to replace your data';return}
@@ -371,7 +393,7 @@ function auStop(){AU.act=false;try{if(AU.el){AU.el.pause();AU.el.removeAttribute
 $('auB').onclick=function(){S.au=S.au===0?1:0;save();auUi()};
 
 function setPh(late){var p=R.ph[R.i];$('skip').textContent='Skip '+p.l.toLowerCase();$('timer').className='timer '+p.k;$('phase').textContent=p.l;$('sub').textContent=p.sub;R.tk=-1;R.half=0;if(!late)say(p.l+' for '+sp(p.s))}
-function tick(){var now=Date.now(),gap=now-(R.lt||now);R.lt=now;if(now-(R.sv||0)>3000){R.sv=now;runSave()}if(!R.paused)R.el+=(now-R.last)/1000;R.last=now;if(R.paused)return;
+function tick(){var now=Date.now(),gap=now-(R.lt||now);R.lt=now;if(now-(R.sv||0)>3000){R.sv=now;runSave()}paceCall();if(!R.paused)R.el+=(now-R.last)/1000;R.last=now;if(R.paused)return;
   var cum=R.cum,tot=cum[cum.length-1];if(R.el>=tot-.05){R.el=tot;fin(true);return}
   var late=window.FMNative?false:gap>2500,i=R.i;while(i<cum.length-1&&R.el>=cum[i])i++;
   if(i!==R.i){R.i=i;setPh(late);if(!late&&!AU.act){var k=R.ph[i].k;tones(k==='work'?[660,880]:[600,440])}}
@@ -390,8 +412,12 @@ $('go').onclick=function(){
   else{R.paused=0;R.last=Date.now();R.lt=R.last;GP.last=null;GP.tm=0;GP.h=[];GP.cp=0;auResume();$('go').textContent='Pause';var p=R.ph[R.i];$('sub').textContent=p.sub}
 };
 $('stop').onclick=function(){fin(false)};
+function paceCall(){var pu=+S.pu||0;if(!pu||!GP.on||!R.on||R.paused||!R.cum)return;var el=elNow(),nx=(GP.pn||0)+pu*60;if(el<nx)return;
+ var st=R.i?R.cum[R.i-1]:0;if(R.cum[R.i]-el<6||el-st<6)return;GP.pn=Math.floor(el/(pu*60))*pu*60;if(!(GP.d>0.05))return;
+ var f=S.u==='mi'?KM:1,cp=GP.cp&&el-GP.cpAt<30?GP.cp:el/GP.d,q=Math.round(cp*f),un=S.u==='mi'?'mile':'kilometre';
+ say(Math.round(el/60)+' minutes. '+tu(GP.d).toFixed(2)+(S.u==='mi'?' miles':' kilometres')+'. Pace '+Math.floor(q/60)+' minutes '+(q%60)+' per '+un+'.')}
 function runKey(){return K+'-run'}
-function runSave(){if(!R.on||!R.ph||!R.cum)return;try{localStorage.setItem(runKey(),JSON.stringify({ph:R.ph,cum:R.cum,el:elNow(),paused:R.paused?1:0,at:Date.now(),pt:R.pt||null,sk:R.sk||0,T:{mode:T.mode,work:T.work,rest:T.rest,reps:T.reps},gp:{on:GP.on?1:0,d:GP.d||0,next:GP.next||1,sp:GP.sp||[],lt:GP.lt||0,u:GP.u||S.u}}))}catch(e){}}
+function runSave(){if(!R.on||!R.ph||!R.cum)return;try{localStorage.setItem(runKey(),JSON.stringify({ph:R.ph,cum:R.cum,el:elNow(),paused:R.paused?1:0,at:Date.now(),pt:R.pt||null,sk:R.sk||0,T:{mode:T.mode,work:T.work,rest:T.rest,reps:T.reps},gp:{on:GP.on?1:0,d:GP.d||0,next:GP.next||1,sp:GP.sp||[],lt:GP.lt||0,u:GP.u||S.u,pts:simplify(GP.pts,600)||[],pn:GP.pn||0}}))}catch(e){}}
 function runClear(){try{localStorage.removeItem(runKey())}catch(e){}}
 function runLoad(){if(R.on)return null;try{var x=JSON.parse(localStorage.getItem(runKey()));if(!x||!Array.isArray(x.ph)||!x.ph.length||!Array.isArray(x.cum)||Date.now()-x.at>432e5){if(x)runClear();return null}return x}catch(e){return null}}
 function runElapsed(x){var tot=x.cum[x.cum.length-1];return Math.min(tot,x.paused?x.el:x.el+(Date.now()-x.at)/1000)}
@@ -404,7 +430,7 @@ function resumeUi(){var h=resumeHtml();$('resume').innerHTML=h;resumeBind($('res
 function runResume(){var x=runLoad();if(!x)return;runClear();PS=null;
  R.ph=x.ph;R.cum=x.cum;R.pt=x.pt;R.sk=x.sk||0;R.on=1;R.paused=x.paused?1:0;R.el=runElapsed(x);R.last=Date.now();R.lt=R.last;R.i=0;R.half=1;
  while(R.i<R.cum.length-1&&R.el>=R.cum[R.i])R.i++;if(x.T){T.mode=x.T.mode;T.work=x.T.work;T.rest=x.T.rest;T.reps=x.T.reps}
- var g=x.gp||{};GP.on=g.on?1:0;GP.d=g.d||0;GP.next=g.next||1;GP.sp=g.sp||[];GP.lt=g.lt||0;GP.u=g.u||S.u;GP.last=null;GP.tm=0;GP.h=[];
+ var g=x.gp||{};GP.on=g.on?1:0;GP.d=g.d||0;GP.next=g.next||1;GP.sp=g.sp||[];GP.lt=g.lt||0;GP.u=g.u||S.u;GP.last=null;GP.tm=0;GP.h=[];GP.pts=g.pts||[];GP.pn=g.pn||0;
  $('gps').textContent=GP.on?'On':'Off';$('gps').classList.toggle('on',!!GP.on);
  $('go').textContent=R.paused?'Resume':'Pause';['stop','rst','skip'].forEach(function(i){$(i).classList.remove('hide')});$('logit').classList.add('hide');$('post').classList.add('hide');
  show('timer');resumeUi();setPh(true);if(R.paused)$('sub').textContent='Paused';
@@ -415,7 +441,7 @@ $('skip').onclick=function(){if(!R.on)return;if(R.paused)$('go').click();var p=R
 function fin(done){runClear();R.full=done&&!R.sk;$('skip').classList.add('hide');PS=null;clearInterval(R.id);unlock();gpsStop();var wasA=AU.act;auStop();say(done?'Workout complete':'Workout stopped');R.on=0;R.paused=0;if(done&&!wasA)tones([660,880,1100]);
   $('timer').className='timer';$('phase').textContent=done?'Nice work':'Stopped';$('clock').textContent=dur(R.el);$('sub').textContent='Time on the clock';$('fill').style.width='0%';
   $('go').textContent='Start again';$('stop').classList.add('hide');$('rst').classList.add('hide');$('logit').classList.add('hide');showPost(R.el>=30)}
-$('logit').onclick=function(){openSheet(null,{type:R.pt||(T.mode==='drill'?'Drills':'Run'),sec:Math.round(R.el),dist:GP.d,splits:GP.sp&&GP.sp.length>1?GP.sp.slice():null,su:GP.u,plan:(!R.pt&&T.mode==='interval'&&R.full)?{work:T.work,rest:T.rest,reps:T.reps}:null})};
+$('logit').onclick=function(){openSheet(null,{type:R.pt||(T.mode==='drill'?'Drills':'Run'),sec:Math.round(R.el),dist:GP.d,route:simplify(GP.pts,200),splits:GP.sp&&GP.sp.length>1?GP.sp.slice():null,su:GP.u,plan:(!R.pt&&T.mode==='interval'&&R.full)?{work:T.work,rest:T.rest,reps:T.reps}:null})};
 
 function sp(s){return s%60===0?(s/60)+(s===60?' minute':' minutes'):s+' seconds'}
 var V=true;
@@ -478,7 +504,7 @@ var GP={on:0,id:null,d:0,last:null,next:1};
 function hav(a,b,c,d){var x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180,q=Math.pow(Math.sin(x/2),2)+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.pow(Math.sin(y/2),2);return 12742*Math.asin(Math.sqrt(q))}
 function gpsPref(){return S.gps!=null?!!S.gps:!!window.FMNative}
 function gpsUi(){if(!R.on)GP.on=gpsPref()?1:0;var b=$('gps');b.textContent=GP.on?'On':'Off';b.classList.toggle('on',!!GP.on)}
-window.addEventListener('load',function(){gpsUi()});
+window.addEventListener('load',function(){gpsUi();remUi();RML='';try{remSync()}catch(e){}});
 $('gps').onclick=function(){GP.on=GP.on?0:1;S.gps=GP.on;save();gpsUi();if(!R.on)return;
  if(GP.on){GP.last=null;GP.tm=0;if(!window.FMNative)bStart();gpsTxt(GP.d>0?'':'Finding your GPS signal…')}
  else{if(!window.FMNative)bStop();gpsTxt('GPS off')}};
@@ -489,14 +515,14 @@ function gpsErr(msg,fatal){$('gpsOut').textContent=msg;if(fatal&&GP.on){GP.on=0;
 function gpsPos(c){if(R.on&&!R.paused)tick();if(!GP.on||R.paused||!R.on)return;var ac=c.accuracy,tm=c.time||0;
   if(ac!=null&&ac>30){gpsTxt(GP.last?'weak GPS signal':ac>=1000?'Your phone is only sharing approximate location. In Settings → Apps → First Miles → Location, turn on Use precise location.':'Weak GPS signal (±'+Math.round(ac)+' m). Head outside, away from tall buildings.');return}
   if(GP.last){var dd=hav(GP.last[0],GP.last[1],c.latitude,c.longitude);if(dd<0.004){gpsTxt();return}if(tm&&GP.tm&&tm>GP.tm&&dd/((tm-GP.tm)/1000)>0.012)return;GP.d+=dd}
-  GP.last=[c.latitude,c.longitude];GP.tm=tm;var el=elNow();GP.h=(GP.h||[]).filter(function(q){return el-q[0]<=60});GP.h.push([el,GP.d]);
+  GP.last=[c.latitude,c.longitude];GP.tm=tm;var el=elNow();GP.h=(GP.h||[]).filter(function(q){return el-q[0]<=60});GP.h.push([el,GP.d]);GP.pts=GP.pts||[];GP.pts.push([c.latitude,c.longitude]);if(GP.pts.length>3000)GP.pts=GP.pts.filter(function(q,k){return k%2===0});
   var h0=GP.h[0];if(h0&&el-h0[0]>=15&&GP.d-h0[1]>0.01){GP.cp=(el-h0[0])/(GP.d-h0[1]);GP.cpAt=el}
   gpsTxt();var u=tu(GP.d);
   if(u>=GP.next){var q=Math.round(el/u);say(GP.next+(S.u==='mi'?' mile':' kilometre')+(GP.next>1?'s':'')+'. Average pace '+Math.floor(q/60)+' minutes '+q%60+' seconds.');GP.sp.push(Math.round(el-GP.lt));GP.lt=el;GP.next++}}
 function bStart(){if(!navigator.geolocation||GP.id!=null)return;
  GP.id=navigator.geolocation.watchPosition(function(p){gpsPos(p.coords)},function(e){if(e&&e.code===1)gpsErr('GPS blocked. Allow location for this page.',true);else gpsErr('Looking for a GPS signal…',false)},{enableHighAccuracy:true,maximumAge:2000})}
 function bStop(){if(GP.id!=null){try{navigator.geolocation.clearWatch(GP.id)}catch(e){}GP.id=null}}
-function gpsStart(){GP.d=0;GP.last=null;GP.tm=0;GP.h=[];GP.cp=0;GP.next=1;GP.sp=[];GP.lt=0;GP.u=S.u;$('gpsOut').textContent=GP.on?'Finding your GPS signal…':'';
+function gpsStart(){GP.d=0;GP.last=null;GP.tm=0;GP.h=[];GP.cp=0;GP.pts=[];GP.pn=0;GP.next=1;GP.sp=[];GP.lt=0;GP.u=S.u;$('gpsOut').textContent=GP.on?'Finding your GPS signal…':'';
  if(window.FMNative){FMNative.start(gpsPos,gpsErr,!!GP.on);return}
  if(GP.on)bStart()}
 function gpsStop(){if(window.FMNative){FMNative.stop()}bStop()}
@@ -533,7 +559,7 @@ function calc(){var wc={},cap=(S.pf&&S.pf.built&&S.pf.days)||4,xp=0,prev=null,k=
 function renderXP(){var c=calc(),r=0;RK.forEach(function(x,i){if(c.xp>=x[1])r=i});var nx=RK[r+1],pct=nx?(c.xp-RK[r][1])/(nx[1]-RK[r][1])*100:100,wk=mon(today());
  $('xp').innerHTML='<h2>'+RK[r][0]+'</h2><div class="bar sm"><i style="width:'+pct+'%"></i></div><small>'+c.xp+' XP'+(nx?' · '+(nx[1]-c.xp)+' to '+nx[0]:' · top rank')+'</small>'+
  '<div class="grid" style="margin-top:12px"><div class="badge'+(c.combo>=2?' on':'')+'"><b>'+(c.combo?'×'+c.combo:'—')+'</b><small>Session combo (best ×'+c.best+'). Log within 3 days to keep it alive.</small></div><div class="badge"><b>'+cs(wk)+'/100</b><small>Consistency this week (last week '+cs(addDays(wk,-7))+')</small></div></div>'+
- '<small style="margin-top:10px">+25 workout · +15 drill session · +20 continuous run · +10 cold or dark evening · +5 to +15 combo · +30 weekly quest · +50 three-workout week · +10 recovery week · XP stops counting past your weekly session limit · +40 beat your ghost. Score: 60 for workouts, 20 for drills or cycling, 20 for leg and breathing check-ins.</small>'}
+ '<details style="margin-top:8px"><summary class="muted" style="font-size:.9rem;text-decoration:underline">How XP works</summary><small style="margin-top:6px">+25 workout · +15 drill session · +20 continuous run · +10 cold or dark evening · +5 to +15 combo · +30 weekly quest · +50 three-workout week · +10 recovery week · XP stops counting past your weekly session limit · +40 beat your ghost. Score: 60 for workouts, 20 for drills or cycling, 20 for leg and breathing check-ins.</small></details>'}
 function renderQG(){var wk=mon(today()),a=wkStats(wk),q=Q[qi(wk)],ok=q[1](a);
  var h='<h2>Weekly quest</h2><div class="badge'+(ok?' on':'')+'"><b>'+(ok?'✓ ':'')+q[0]()+'</b><small>'+q[2](a)+' · +30 XP'+(ok?' earned':'')+'</small></div><h2 style="margin-top:16px">Beat your ghost</h2>',gh=ghost();
  if(!gh)h+='<small>Open a workout in the Log tab and tap Make this my ghost.</small>';
@@ -666,7 +692,7 @@ function renderToday(){var el=$('tday'),W=planWeeks(),td=today(),mw=mon(td),h=''
  var box='<div class="card" style="background:var(--run);color:var(--run-ink);border:0;margin-top:0">';
  if(!W){hero=onboard();var _x='<small style="color:inherit;font-weight:700">Welcome</small><h2 style="font-size:1.6rem;margin:2px 0 6px">Get your running plan</h2><p style="margin:0 0 14px">Tell me your goal and level and I’ll build a week-by-week plan.</p><button class="btn" id="tPlan" style="background:var(--run-ink);color:var(--run);width:100%">Build my plan</button></div>'}
  else{W.forEach(function(w){var n=wkStats(w.ws).n;if(w.ws===mw)cw=w;w.ss.forEach(function(s){if(s.skipped)return;s.done=n>0;if(n>0)n--;if(!nxt&&!s.done&&w.ws>=mw)nxt={s:s,w:w}})});
-  if(nxt){var s=nxt.s;hero=box+'<small style="color:inherit;font-weight:700">'+(s.date<td?'Catch up':dl(s.date))+' · Week '+nxt.w.i+'</small><h2 style="font-size:1.7rem;margin:2px 0">'+esc(s.t)+'</h2><div style="font-weight:700">'+s.min+' min</div><div style="font-size:.9rem;margin:2px 0 8px">'+esc(effTxt(s))+'</div>'+sumSteps(s).map(function(t){return '<div style="padding:6px 0;border-top:1px solid rgba(0,0,0,.15)">'+t+'</div>'}).join('')+'<button class="btn" id="tStart" style="background:var(--run-ink);color:var(--run);width:100%;margin-top:14px">Start workout</button><div style="display:flex;gap:6px;margin-top:6px"><button class="link" id="tMove" style="color:inherit">Move</button><button class="link" id="tSkip" style="color:inherit">Skip</button></div><div id="tDays" class="chips hide" style="margin-top:6px"></div></div>'}
+  if(nxt){var s=nxt.s;hero=box+'<small style="color:inherit;font-weight:700">'+(s.date<td?'Catch up':dl(s.date))+' · Week '+nxt.w.i+' · '+nxt.w.ph+'</small><h2 style="font-size:1.7rem;margin:2px 0">'+esc(s.t)+'</h2><div style="font-weight:700">'+s.min+' min</div><div style="font-size:.9rem;margin:2px 0 8px">'+esc(effTxt(s))+'</div>'+'<div style="font-size:.88rem;opacity:.85;margin:-2px 0 6px">'+esc(s.why)+'</div>'+sumSteps(s).map(function(t,k){return '<div style="padding:7px 0;border-top:1px solid rgba(0,0,0,.15);display:flex;gap:10px"><b style="min-width:16px">'+(k+1)+'</b><span>'+esc(t)+'</span></div>'}).join('')+'<button class="btn" id="tStart" style="background:var(--run-ink);color:var(--run);width:100%;margin-top:14px;padding:18px;font-size:1.2rem">\u25B6  Start workout</button><div style="display:flex;gap:6px;margin-top:6px"><button class="link" id="tMove" style="color:inherit">Move</button><button class="link" id="tSkip" style="color:inherit">Skip</button></div><div id="tDays" class="chips hide" style="margin-top:6px"></div></div>'}
   else hero=box+'<h2 style="font-size:1.5rem;margin:0 0 6px">Plan complete</h2><p style="margin:0">Every session is done. Build a new plan from the Goals tab.</p></div>'}
  h+=resumeHtml()+hero+raceHtml();
  if(W){var dots='',dn=0,tot=cw?cw.ss.filter(function(x){return !x.skipped}).length:0;
@@ -675,7 +701,10 @@ function renderToday(){var el=$('tday'),W=planWeeks(),td=today(),mw=mon(td),h=''
   h+='<div class="card"><h2>This week</h2><div style="display:flex;justify-content:space-between">'+dots+'</div><small style="margin-top:8px">'+(cw?wkStats(mw).n+' of '+tot+' sessions done':'Your plan starts on '+dt(W[0].ws).toLocaleDateString(undefined,{day:'numeric',month:'short'}))+'</small><button class="link" id="tSee">See full plan</button></div>'}
  var c=calc(),r=0;RK.forEach(function(x,i){if(c.xp>=x[1])r=i});var n2=RK[r+1],pc=n2?(c.xp-RK[r][1])/(n2[1]-RK[r][1])*100:100;
  h+='<div class="card"><div class="two" style="align-items:center"><b>'+RK[r][0]+'</b><span class="muted" style="text-align:right">'+c.xp+' XP</span></div><div class="bar sm"><i style="width:'+pc+'%"></i></div><small>'+(n2?(n2[1]-c.xp)+' XP to '+n2[0]:'Top rank')+'</small></div>';
- h+=tipHtml();h+=recapHtml();el.innerHTML=h;resumeBind(el);bindRecap();bindTip();raceBind();if(!W)bindOnb();widgetSync();
+ var bkd=S.bk?Math.round((dt(today())-dt(S.bk))/864e5):999;if(S.w.length>=3&&bkd>=14&&!(S.bkSn&&S.bkSn>addDays(today(),-7)))h+='<div class="card warn"><b>Back up your runs</b><small>'+(S.bk?'Your last backup was '+bkd+' days ago.':'You\u2019ve never made a backup.')+' Uninstalling the app or changing phones would lose '+S.w.length+' workouts.</small><div class="row" style="margin-top:10px"><button class="btn" id="bkGo">Back up now</button><button class="link" id="bkLater">Later</button></div></div>';
+ h+=tipHtml();h+=recapHtml();el.innerHTML=h;try{remSync()}catch(e){}
+ if($('bkGo'))$('bkGo').onclick=function(){show('gear');setTimeout(function(){$('bkCard').scrollIntoView({block:'start'})},50)};
+ if($('bkLater'))$('bkLater').onclick=function(){S.bkSn=today();save();renderToday()};resumeBind(el);bindRecap();bindTip();raceBind();if(!W)bindOnb();widgetSync();
  function toPlan(){show('plan')}
  if($('tPlan'))$('tPlan').onclick=toPlan;if($('tSee'))$('tSee').onclick=toPlan;
  if($('tStart'))$('tStart').onclick=function(){if(R.on){show('timer');return}PS=nxt.s.steps;PS.type=nxt.s.type;show('timer');$('go').click()};
@@ -685,6 +714,30 @@ function renderToday(){var el=$('tday'),W=planWeeks(),td=today(),mw=mon(td),h=''
 function tones(a){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
  a.forEach(function(f,i){var o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.25;o.type='sine';o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.start(t);o.stop(t+.22)})}catch(e){}
  try{var pat=a.length>1?[150,80,150]:[120];if(window.FMNative&&FMNative.vibrate)FMNative.vibrate(pat);else if(navigator.vibrate)navigator.vibrate(pat)}catch(e){}}
+/* ---------- reminders (Android app) ---------- */
+function LN(){var C=window.Capacitor;return window.FMNative&&C&&C.Plugins&&C.Plugins.LocalNotifications||null}
+var RML='';
+function remUi(){var c=$('rem');if(!c)return;var r=S.rm=S.rm||{on:0,t:'08:00',st:1},n=LN();
+ c.innerHTML='<h2>Reminders</h2>'+(n?'':'<small style="margin:-6px 0 8px">Reminders work in the Android app, not in a browser.</small>')+
+  '<div class="set"><span>Run-day reminders</span><button class="chip'+(r.on?' on':'')+'" id="rmOn">'+(r.on?'On':'Off')+'</button></div>'+
+  '<div class="set"><span>Remind me at</span><select id="rmT" style="width:auto">'+['07:00','08:00','12:00','16:00','17:00','18:00','19:00'].map(function(t){return '<option'+(t===r.t?' selected':'')+'>'+t+'</option>'}).join('')+'</select></div>'+
+  '<div class="set"><span>Streak-at-risk nudge (Sun 6pm)</span><button class="chip'+(r.st?' on':'')+'" id="rmSt">'+(r.st?'On':'Off')+'</button></div><small id="rmMsg"></small>';
+ $('rmOn').onclick=function(){if(r.on){r.on=0;save();remUi();remSync(true);return}
+  n=LN();if(!n){$('rmMsg').textContent='Install the Android app to get reminders.';return}
+  var go=function(){r.on=1;save();remUi();remSync(true)};
+  try{n.requestPermissions().then(function(p){if(p&&p.display==='granted')go();else $('rmMsg').textContent='Notifications are blocked. Allow them for First Miles in Android Settings, then try again.'},function(){go()})}catch(e){go()}};
+ $('rmT').onchange=function(){r.t=$('rmT').value;save();remSync(true)};
+ $('rmSt').onclick=function(){r.st=r.st?0:1;save();remUi();remSync(true)}}
+function remPlan(){var r=S.rm||{},W=planWeeks(),td=today(),now=new Date(),out=[];if(!r.on||!W)return out;var end=addDays(td,14),mw=mon(td);
+ W.forEach(function(w){var n=wkStats(w.ws).n;w.ss.forEach(function(q){if(q.skipped)return;var d=n>0;if(n>0)n--;if(d||q.date<td||q.date>end)return;
+  var at=new Date(q.date+'T'+(r.t||'08:00')+':00');if(at<=now)return;out.push({title:'Run day: '+q.t,body:q.min+' min · '+(EFF[q.ek]||EFF.easy).split(':')[0]+' effort. Tap to open your plan.',at:at})})});
+ if(r.st){var cw=W.filter(function(w){return w.ws===mw})[0],need=cw?cw.ss.filter(function(x){return !x.skipped}).length:0,dn=wkStats(mw).n,sun=new Date(addDays(mw,6)+'T18:00:00');
+  if(cw&&dn<need&&sun>now)out.push({title:'Your streak is at risk',body:(need-dn)+' session'+(need-dn>1?'s':'')+' left this week. A short easy run still counts.',at:sun})}
+ return out}
+function remSync(force){var n=LN();if(!n)return;var list=remPlan(),key=JSON.stringify(list.map(function(x){return x.title+x.at.getTime()}));if(!force&&key===RML)return;RML=key;
+ try{n.getPending().then(function(p){var old=(p&&p.notifications||[]).filter(function(x){return x.id>=7000&&x.id<8000}).map(function(x){return{id:x.id}});
+   return old.length?n.cancel({notifications:old}):null}).catch(function(){}).then(function(){if(!list.length)return;
+   return n.schedule({notifications:list.map(function(x,k){return{id:7000+k,title:x.title,body:x.body,schedule:{at:x.at,allowWhileIdle:true},smallIcon:'ic_stat_fm',iconColor:'#16302A'}})})}).catch(function(){RML=''})}catch(e){RML=''}}
 var WL='';
 function widgetSync(){try{var C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.FMWidget;if(!P||!P.update)return;
  var W=planWeeks(),mw=mon(today()),nx=null;if(W)W.forEach(function(w){var n=wkStats(w.ws).n;w.ss.forEach(function(q){if(q.skipped)return;var d=n>0;if(n>0)n--;if(!nx&&!d&&w.ws>=mw)nx=q})});
@@ -699,11 +752,11 @@ function rk(x){var r=0;RK.forEach(function(a,i){if(x>=a[1])r=i});return r}
 function showPost(on){var p=$('post');if(!on){p.classList.add('hide');return}
  p.classList.remove('hide');
  var sm=dur(R.el)+(GP.d>0.05?' \u00b7 '+tu(GP.d).toFixed(2)+' '+S.u+' \u00b7 '+pace(R.el,GP.d,S.u)+' /'+S.u:'');
- p.innerHTML='<div style="font-size:1.25rem;font-weight:800;margin-bottom:10px">'+sm+'</div><div style="font-weight:800;margin-bottom:8px">How did it feel?</div><div class="chips" style="justify-content:center">'+[['e','Easy'],['o','Just right'],['h','Hard']].map(function(x){return '<button class="chip" data-f="'+x[0]+'" style="color:var(--ink)">'+x[1]+'</button>'}).join('')+'</div><button class="link" id="pDet" style="color:inherit">Add details instead</button>';
+ p.innerHTML='<div style="font-size:1.25rem;font-weight:800;margin-bottom:10px">'+sm+'</div>'+(GP.pts&&GP.pts.length>2?routeSvg(simplify(GP.pts,200),280,150):'')+'<div style="font-weight:800;margin-bottom:8px">How did it feel?</div><div class="chips" style="justify-content:center">'+[['e','Easy'],['o','Just right'],['h','Hard']].map(function(x){return '<button class="chip" data-f="'+x[0]+'" style="color:var(--ink)">'+x[1]+'</button>'}).join('')+'</div><button class="link" id="pDet" style="color:inherit">Add details instead</button>';
  p.querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){autoLog(b.dataset.f)}});
  $('pDet').onclick=function(){$('logit').click()}}
 function autoLog(f){var typ=R.pt||(T.mode==='drill'?'Drills':'Run'),x0=calc().xp,wk=R.ph.filter(function(q){return q.k==='work'}),
- rec={id:'w'+Date.now(),ts:Date.now(),type:typ,date:today(),dist:GP.d||0,sec:Math.round(R.el),legs:f==='e'?'Fresh':f==='h'?'Heavy':'',br:f==='e'?'Easy':f==='h'?'Labored':'',note:'',cont:typ==='Run'&&!!R.pt&&wk.length===1&&wk[0].s>=600,shoe:typ==='Run'?S.shoe:'',plan:(!R.pt&&T.mode==='interval'&&R.full)?{work:T.work,rest:T.rest,reps:T.reps}:null,cold:false,elev:0,splits:GP.sp&&GP.sp.length>1?GP.sp.slice():null,su:GP.u||S.u};
+ rec={id:'w'+Date.now(),ts:Date.now(),type:typ,date:today(),dist:GP.d||0,sec:Math.round(R.el),legs:f==='e'?'Fresh':f==='h'?'Heavy':'',br:f==='e'?'Easy':f==='h'?'Labored':'',note:'',cont:typ==='Run'&&!!R.pt&&wk.length===1&&wk[0].s>=600,shoe:typ==='Run'?S.shoe:'',plan:(!R.pt&&T.mode==='interval'&&R.full)?{work:T.work,rest:T.rest,reps:T.reps}:null,cold:false,elev:0,splits:GP.sp&&GP.sp.length>1?GP.sp.slice():null,su:GP.u||S.u,route:simplify(GP.pts,200)};
  var mb=msKeys();S.w.push(rec);jrSync(mb);save();var x1=calc().xp,a=rk(x0),b=rk(x1);
  renderLog();renderGoals();renderGear();suggest();renderToday();
  $('post').innerHTML='<div style="font-weight:800;font-size:1.3rem">+'+(x1-x0)+' XP</div><div>'+(b>a?'Rank up: '+RK[b][0]+'!':RK[b][0]+(RK[b+1]?' · '+(RK[b+1][1]-x1)+' XP to '+RK[b+1][0]:''))+'</div><small style="color:inherit;opacity:.8">Logged. You can edit it in the Log tab.</small>';
@@ -771,12 +824,21 @@ function rowsFromPlan(W){W=W||planWeeks()||[];var td=mon(today()),h='';
     '<div style="padding:2px 0 10px 10px"><small>'+esc(s.why)+'</small><small style="font-weight:700;margin-top:4px;color:var(--ink)">'+esc(effTxt(s))+'</small>'+sumSteps(s).map(function(t){return '<div style="padding:5px 0;border-top:1px solid var(--line);font-size:.92rem">'+esc(t)+'</div>'}).join('')+(s.skipped?'':'<button class="chip" data-ps="'+s.key+'" style="margin-top:8px">Start this session</button>')+'</div></details>'}).join('');
   h+='<details class="wkd"'+(w.ws===td?' open':'')+'><summary style="font-weight:'+(w.ws===td?800:700)+'">Week '+w.i+' · '+w.ph+' · '+dt(w.ws).toLocaleDateString(undefined,{day:'numeric',month:'short'})+'<small style="font-weight:500">'+w.min+' min'+(w.ws<=td?' · '+dn+' of '+tot+' done':'')+(w.tag||'')+'</small></summary>'+rows+'</details>'});return h}
 
-var OB={goal:5,lvl:'1',days:3},GT='prog';
-function onboard(){return '<div class="card" style="background:var(--run);color:var(--run-ink);border:0;margin-top:0"><h2 style="font-size:1.5rem;margin:0 0 4px">Let’s build your plan</h2><div style="font-weight:600">Three quick questions</div><label class="f" style="margin-top:12px">Your goal</label><div class="chips" id="oG"></div><label class="f">Right now I can run without stopping for</label><div class="chips" id="oL"></div><label class="f">Sessions per week</label><div class="chips" id="oD"></div><button class="btn" id="oGo" style="background:var(--run-ink);color:var(--run);width:100%;margin-top:16px">Build my plan</button></div>'}
+var OB={goal:5,lvl:'1',days:3,dsel:[1,3,5],date:''},GT='prog';
+function onboard(){return '<div class="card" style="background:var(--run);color:var(--run-ink);border:0;margin-top:0"><h2 style="font-size:1.5rem;margin:0 0 4px">Let’s build your plan</h2><div style="font-weight:600">A few quick questions</div><label class="f" style="margin-top:12px">Your goal</label><div class="chips" id="oG"></div><label class="f">Right now I can run without stopping for</label><div class="chips" id="oL"></div><label class="f">Runs per week</label><div class="chips" id="oD"></div><label class="f">Which days?</label><div class="chips" id="oDd"></div><label class="f" for="oDate">Goal date (optional)</label><input type="date" id="oDate" style="background:rgba(255,255,255,.55)"><small id="oRec" style="color:inherit;margin-top:6px;opacity:.85"></small><button class="chip hide" id="oRecU" style="margin-top:6px">Use this date</button><button class="btn" id="oGo" style="background:var(--run-ink);color:var(--run);width:100%;margin-top:16px">Build my plan</button></div>'}
 function bindOnb(){chips($('oG'),[['2','2K'],['5','5K'],['10','10K']],function(){return String(OB.goal)},function(v){OB.goal=+v});
  chips($('oL'),[['1','Brand new'],['5','About 5 min'],['10','About 10 min'],['20','20+ min']],function(){return OB.lvl},function(v){OB.lvl=v});
- chips($('oD'),[['2','2'],['3','3'],['4','4']],function(){return String(OB.days)},function(v){OB.days=+v});
- $('oGo').onclick=function(){var dd=(DAYS[OB.days]||DAYS[3]).slice();S.pf={goal:OB.goal,days:OB.days,dsel:dd,lday:dd[dd.length-1],aim:'finish',cont:OB.lvl,date:'',built:1,st:mon(today()),bd:today()};S.pf.lvl0=startLvl(S.pf);save();renderAll();show('today')}}
+ function oRec(){var dd=OB.dsel.slice().sort(),r=recPlan({goal:OB.goal,days:dd.length,dsel:dd,lday:dd[dd.length-1],aim:'finish',cont:OB.lvl});
+  $('oRec').textContent=r?'Recommended: '+recTxt(r).replace('About','about')+(OB.date&&OB.date<r.date?' Your date is sooner, so goal day may include walk breaks.':''):'';$('oRecU').classList.toggle('hide',!r||r.long||OB.date===r.date);
+  $('oRecU').onclick=function(){OB.date=r.date;$('oDate').value=r.date;oRec()}}
+ function oDays(){$('oDd').innerHTML=DN.map(function(n,i){return '<button type="button" class="chip'+(OB.dsel.indexOf(i)>=0?' on':'')+'" data-i="'+i+'">'+n.charAt(0)+n.slice(1,2)+'</button>'}).join('');
+  $('oDd').querySelectorAll('button').forEach(function(b){b.onclick=function(){var i=+b.dataset.i,k=OB.dsel.indexOf(i);if(k>=0){if(OB.dsel.length<=2)return;OB.dsel.splice(k,1)}else{if(OB.dsel.length>=5)return;OB.dsel.push(i)}OB.dsel.sort();OB.days=OB.dsel.length;
+   chips($('oD'),[['2','2'],['3','3'],['4','4'],['5','5']],function(){return String(OB.days)},oSetD);oDays();oRec()}})}
+ function oSetD(v){OB.days=+v;OB.dsel=(DAYS[OB.days]||DAYS[3]).slice();oDays();oRec()}
+ chips($('oD'),[['2','2'],['3','3'],['4','4'],['5','5']],function(){return String(OB.days)},oSetD);oDays();
+ $('oDate').onchange=function(){OB.date=$('oDate').value;oRec()};oRec();
+ var _g=$('oG').onclick;$('oG').addEventListener('click',function(){setTimeout(oRec,0)});$('oL').addEventListener('click',function(){setTimeout(oRec,0)});
+ $('oGo').onclick=function(){var dd=OB.dsel.slice().sort();S.pf={goal:OB.goal,days:dd.length,dsel:dd,lday:dd[dd.length-1],aim:'finish',cont:OB.lvl,date:OB.date&&OB.date>today()?OB.date:'',built:1,st:mon(today()),bd:today()};S.goal=S.pf.date||S.goal;S.pf.lvl0=startLvl(S.pf);save();renderAll();show('today')}}
 function gtab(t){GT=t}
 document.querySelectorAll('#gseg button').forEach(function(b){b.onclick=function(){gtab(b.dataset.g)}});
 
@@ -793,7 +855,9 @@ function recapData(){var td=mon(today()),pw=addDays(td,-7),ws=S.w.some(function(
  var lab=dt(ws).toLocaleDateString(undefined,{day:'numeric',month:'short'});
  return{lab:lab,isLast:ws!==td,n:inW.length,km:km,sec:sec,xp:xp,bm:bm,text:'First Miles, week of '+lab+': '+inW.length+' session'+(inW.length>1?'s':'')+', '+tu(km).toFixed(1)+' '+S.u+', '+Math.round(sec/60)+' min, +'+xp+' XP. '+bm+'.'}}
 function recapHtml(){var r=recapData();if(!r)return'';
- return '<div class="card"><h2>'+(r.isLast?'Last week':'This week so far')+' · '+r.lab+'</h2><div class="grid"><div class="badge"><b>'+r.n+'</b><small>sessions</small></div><div class="badge"><b>'+tu(r.km).toFixed(1)+' '+S.u+'</b><small>'+Math.round(r.sec/60)+' min moving</small></div><div class="badge"><b>+'+r.xp+' XP</b><small>earned</small></div><div class="badge on"><b style="font-size:.95rem">'+esc(r.bm)+'</b><small>Best moment</small></div></div><button class="link" id="rcCopy">Copy recap</button></div>'}
+ return '<div class="card"><h2>'+(r.isLast?'Last week':'This week so far')+' · '+r.lab+'</h2><div class="grid"><div class="badge"><b>'+r.n+'</b><small>sessions</small></div><div class="badge"><b>'+tu(r.km).toFixed(1)+' '+S.u+'</b><small>'+Math.round(r.sec/60)+' min moving</small></div><div class="badge"><b>+'+r.xp+' XP</b><small>earned</small></div><div class="badge on"><b style="font-size:.95rem">'+esc(r.bm)+'</b><small>Best moment</small></div></div>'+recapPlan(r)+'<button class="link" id="rcCopy">Copy recap</button></div>'}
+function recapPlan(r){if(!r.isLast)return'';var W=planWeeks();if(!W)return'';var mw=mon(today()),cw=W.filter(function(w){return w.ws===mw})[0];if(!cw)return'';var t=(cw.tag||'').replace(/^ · /,'');
+ return '<small style="margin-top:10px"><b>This week:</b> Week '+cw.i+' · '+cw.ph+' · '+cw.ss.filter(function(x){return !x.skipped}).length+' sessions, '+cw.min+' min'+(t?'. The plan is '+esc(t)+'.':'.')+'</small>'}
 function bindRecap(){var b=$('rcCopy');if(!b)return;b.onclick=function(){var t=recapData().text,ok=false;try{if(navigator.clipboard){navigator.clipboard.writeText(t);ok=true}}catch(e){}
  if(!ok){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{ok=document.execCommand('copy')}catch(e){}a.remove()}
  b.textContent=ok?'Copied':'Copy failed. Long-press to copy: '+t}}
@@ -815,6 +879,12 @@ function quick(on){var q=$('fQuick');if(!on){q.innerHTML='';return}
   if(l.shoe)$('fShoe').value=l.shoe;drawChips()}}
 
 /* ---------- split bars ---------- */
+function simplify(p,n){if(!p||p.length<2)return null;if(p.length<=n)return p.map(function(q){return[+q[0].toFixed(5),+q[1].toFixed(5)]});var o=[],st=(p.length-1)/(n-1);for(var i=0;i<n;i++){var q=p[Math.round(i*st)];o.push([+q[0].toFixed(5),+q[1].toFixed(5)])}return o}
+function routeSvg(rt,w,h){if(!rt||rt.length<2)return'';w=w||300;h=h||170;var la=rt.map(function(q){return q[0]}),lo=rt.map(function(q){return q[1]}),c=Math.cos((Math.min.apply(null,la)+Math.max.apply(null,la))/2*Math.PI/180);
+ var x0=Math.min.apply(null,lo)*c,x1=Math.max.apply(null,lo)*c,y0=Math.min.apply(null,la),y1=Math.max.apply(null,la),sp=Math.max(x1-x0,y1-y0,1e-6),pd=10,sc=Math.min((w-2*pd)/Math.max(x1-x0,1e-6),(h-2*pd)/Math.max(y1-y0,1e-6));
+ if(!isFinite(sc))sc=(Math.min(w,h)-2*pd)/sp;var ox=(w-(x1-x0)*sc)/2,oy=(h-(y1-y0)*sc)/2;
+ var pts=rt.map(function(q){return [(ox+(q[1]*c-x0)*sc).toFixed(1),(h-oy-(q[0]-y0)*sc).toFixed(1)]});
+ return '<svg viewBox="0 0 '+w+' '+h+'" width="100%" style="max-width:'+w+'px;display:block;margin:8px 0;background:var(--bg);border-radius:12px" role="img" aria-label="Route shape"><polyline points="'+pts.map(function(p){return p.join(',')}).join(' ')+'" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="'+pts[0][0]+'" cy="'+pts[0][1]+'" r="6" fill="var(--run)" stroke="var(--ink)" stroke-width="2"/><circle cx="'+pts[pts.length-1][0]+'" cy="'+pts[pts.length-1][1]+'" r="5" fill="var(--ink)"/></svg>'}
 function splitSvg(w){if(!w.splits||w.splits.length<2)return'';var sp=w.splits,mx=Math.max.apply(null,sp),mn=Math.min.apply(null,sp),n=sp.length,bw=Math.max(6,Math.min(28,Math.floor(280/n)-4)),wd=n*(bw+4);
  var h='<svg viewBox="0 0 '+wd+' 34" width="'+Math.min(wd,300)+'" height="34" role="img" aria-label="Split paces">';
  sp.forEach(function(x,i){var bh=8+Math.round((mx-x)/Math.max(1,mx-mn)*18);h+='<rect x="'+(i*(bw+4))+'" y="'+(30-bh)+'" width="'+bw+'" height="'+bh+'" rx="3" style="fill:'+(x===mn?'var(--run)':'var(--ink)')+';stroke:var(--ink)"/>'});
@@ -898,7 +968,7 @@ $('sCsv').onchange=function(e){var f=e.target.files[0];if(!f)return;var rd=new F
  catch(err){$('sMsg').textContent='That doesn’t look like Strava’s activities.csv. Nothing was changed.'}};rd.readAsText(f);e.target.value=''};
 
 applyDisp();
-function renderAll(){auUi();gpsUi();resumeUi();V=S.vc!==0;$('vc').textContent=V?'On':'Off';$('vc').classList.toggle('on',V);renderLog();renderGoals();renderGear();renderTimerSetup();suggest();renderToday();gtab(GT);
+function renderAll(){auUi();gpsUi();resumeUi();remUi();chips($('puC'),[['0','Off'],['5','5 min'],['10','10 min']],function(){return String(+S.pu||0)},function(v){S.pu=+v;save()});V=S.vc!==0;$('vc').textContent=V?'On':'Off';$('vc').classList.toggle('on',V);renderLog();renderGoals();renderGear();renderTimerSetup();suggest();renderToday();gtab(GT);
  var h1=document.querySelector('h1');h1.textContent=(prof===1||pnames[0]!=='Me')?'First Miles · '+pnames[prof]:'First Miles'}
 renderAll();
 })();
