@@ -575,13 +575,16 @@ function blocks(r,total,lab){r=Math.max(1,Math.round(r));var w=r<3?2:r<6?1.5:1,n
  for(var i=1;i<=n;i++){a.push(stp('work',r*60,lab||'Run','Round '+i+' of '+n));a.push(stp('rest',w*60,'Walk','Round '+i+' of '+n))}return a}
 function rwSteps(r,total){return [wu()].concat(blocks(r,total)).concat([cdn()])}
 function drillSteps(){var a=[];for(var r=1;r<=2;r++)DR.forEach(function(n,j){a.push(stp('work',30,n,'Round '+r+' of 2 · drill '+(j+1)+' of '+DR.length));a.push(stp('rest',15,'Rest','Next drill'))});a.pop();return a}
-function sEasy(x,str,lab){var a=[wu()],r=x*.7;
- if(x<10)a=a.concat(blocks(r,Math.min(Math.max(16,Math.min(30,r*3)),Math.max(20,Math.min(40,x*3))*.8)));else{var m=Math.min(Math.max(r,5),45);a.push(stp('work',m*60,'Easy run',Math.round(m)+' min easy'))}
+function rw(x,tw,lab){x=Math.max(1,Math.round(x));tw=Math.max(x,Math.round(tw));if(x<10)return blocks(x,tw);
+ var a=[stp('work',x*60,lab||'Easy run',x+' min, no stopping')],rem=tw-x;
+ if(rem>=3){var n=Math.max(1,Math.round(rem/Math.max(3,Math.round(x/2)))),bk=Math.max(2,Math.round(rem/n));for(var i=1;i<=n;i++){a.push(stp('rest',90,'Walk','Short break'));a.push(stp('work',bk*60,'Easy run','Extra block '+i+' of '+n))}}
+ return a}
+function easyMin(x){return Math.max(1,Math.round(x*.75))}
+function sEasy(x,str,lab){var e=easyMin(x),a=[wu()].concat(rw(e,Math.max(15,Math.min(24,e*2.5))));
  if(str)for(var i=1;i<=4;i++){a.push(stp('work',20,'Stride','Quick and relaxed · '+i+' of 4'));a.push(stp('rest',60,'Walk back','Stride '+i+' of 4'))}
  a.push(cdn());return mk((lab||'Easy run')+(str?' + strides':''),a,'Run','easy',str?'Builds your aerobic base. The strides at the end sharpen your form without tiring you.':'Builds your aerobic base, the engine behind every other run. Keep it truly easy.')}
-function sLong(x){var a=[wu()];
- if(x<10)a=a.concat(blocks(x,Math.max(20,Math.min(40,x*3))));else{a.push(stp('work',x*60,'Long run',Math.round(x)+' min easy, no stopping'));if(x<20){var bx=Math.max(4,Math.round(x/2));a.push(stp('rest',120,'Walk','Short break'),stp('work',bx*60,'Easy run','Bonus '+bx+' min'))}}
- a.push(cdn());return mk('Long run',a,'Run','long',x<10?'Your key session. The run blocks get longer each week until you can run nonstop.':'Your key session. Time on your feet builds endurance, so slow is fine.')}
+function sLong(x){var a=[wu()].concat(rw(x,Math.max(20,Math.min(30,x*3)),'Long run'));
+ a.push(cdn());return mk('Long run',a,'Run','long',x<10?'Your key session. The run blocks get longer each week until you can run nonstop.':'Your key session. The nonstop part grows each week; the extra blocks keep your time on feet up.')}
 function sQual(x,wk,G,fast){var a=[wu()],n,i,t,why,ek='fast';
  if(x<12){n=Math.min(8,Math.max(4,Math.round(x*.6)));a.push(stp('work',Math.min(3,x*.4)*60,'Easy run','Settle in'),stp('rest',60,'Walk','Get ready'));
   for(i=1;i<=n;i++){a.push(stp('work',60,'Faster','Faster · '+i+' of '+n));a.push(stp('rest',120,'Walk','Recover · '+i+' of '+n))}
@@ -622,17 +625,18 @@ function planWeeks(){var P=S.pf;if(!P||!P.built)return null;
  var tgt=z?Math.round(Math.min({2:20,5:45,10:90}[G],Math.max({2:10,5:25,10:50}[G],z.p5*1.15*G/60))):{2:15,5:35,10:70}[G];
  var top=fast?Math.min(Math.round(tgt*1.3),{2:25,5:50,10:85}[G]):tgt;
  var start=+P.lvl0||startLvl(P),td=mon(today()),t0=P.st&&P.st<=td?P.st:td,hasD=!!(P.date&&P.date>=t0);if(start>=top)start=top*.85;
- function grow(l,f){return Math.min(top,Math.max(l+1,l*f))}
- var need=0,l0=start;while(l0<tgt&&need<80){l0=grow(l0,1.15);need++}
+ function grow(l,f){return Math.min(top,l+Math.min(f>1.2?3.5:3,Math.max(1,l*(f-1))))}
+ var need=1,l0=start;while(l0<tgt&&need<80){need++;if(need%4!==0)l0=grow(l0,1.2)}
  var left=hasD?Math.max(1,Math.round((dt(mon(P.date))-dt(t0))/6048e5)+1):0,Y,rw;
  if(hasD){Y=Math.min(left,16);rw=mon(P.date)}else{Y=Math.min(Math.max(need+2,6),16);rw=addDays(t0,7*(Y-1))}
- var out=[],x=start,qn=0;
+ var out=[],x=start,qn=0;function isLightWk(k){return !(k===Y-1&&Y>3)&&k<Y&&k%4===0}
  for(var i=1;i<=Y;i++){var ws=addDays(rw,-7*(Y-i)),tg='',ss=[],ph;
-  if(i>1){var pw=addDays(ws,-7);
-   if(pw<td){var fb=weekFeel(pw);if(wkStats(pw).n<Math.ceil(nd/2))tg='repeat week, sessions were missed';else if(fb==='hard')tg='holding, last week felt hard';else{x=grow(x,fb==='easy'?1.2:1.15);if(fb==='easy')tg='stepping up, last week felt easy'}}
-   else x=grow(x,1.15)}
+  var isTaper=i===Y-1&&Y>3,isLight=!isTaper&&i<Y&&i%4===0;
+  if(i>1&&!isLight&&!isTaper){var pw=addDays(ws,-7);if(pw<td&&isLightWk(i-1))pw=null;
+   if(pw===null)x=grow(x,1.2);else if(pw<td){var fb=weekFeel(pw);if(wkStats(pw).n<Math.ceil(nd/2))tg='repeat week, sessions were missed';else if(fb==='hard')tg='holding, last week felt hard';else{x=grow(x,fb==='easy'?1.25:1.2);if(fb==='easy')tg='stepping up, last week felt easy'}}
+   else x=grow(x,1.2)}
   ph=i===Y?(hasD||x>=tgt?'Goal week':'Check-in week'):(i===Y-1&&Y>3)?'Taper':(Y<=3||(i-1)/(Y-1)<.4)?'Base':(i-1)/(Y-1)<.8?'Build':'Peak';
-  var light=ph!=='Taper'&&ph!=='Goal week'&&ph!=='Check-in week'&&i%4===0,xs=Math.max(1,x*(light||ph==='Taper'?.8:1));
+  var light=isLight,xs=Math.max(1,x*(light?.85:ph==='Taper'?.8:1));
   if(light)tg=tg?tg+' · lighter week':'lighter week';
   var others=dsel.filter(function(d){return d!==lday});
   if(i===Y){var gd=hasD?P.date:addDays(ws,lday),pre=dsel.map(function(d){return addDays(ws,d)}).filter(function(d){return d<gd}).slice(-2);
