@@ -64,7 +64,7 @@ input[type=number],input[type=date],input[type=text],select,textarea{width:100%;
 .warn{border-color:#D9A441;background:rgba(217,164,65,.14)}.link{background:none;color:var(--muted);text-decoration:underline;padding:8px}
 textarea{min-height:90px;font-family:ui-monospace,monospace;font-size:.8rem}
 input[type=file]{width:100%;max-width:100%;font-size:.9rem}
-.entry>span:first-child{min-width:0;flex:1;overflow-wrap:anywhere}small,.card{overflow-wrap:anywhere}
+.entry>span:first-child{min-width:0;flex:1;overflow-wrap:anywhere}small,.entry,.badge b,.card p,.card h2{overflow-wrap:anywhere}.chip,.btn,.link{overflow-wrap:normal}.set>span{min-width:0}.set>button,.set>.chip{flex-shrink:0;white-space:nowrap;margin-left:8px}
 :root[data-size="l"] main{zoom:1.18}
 :root[data-hc="1"]{--muted:var(--ink);--line:var(--ink)}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:488px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 14px;display:none;align-items:center;justify-content:space-between;gap:10px;z-index:30}
@@ -122,8 +122,10 @@ details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-
 
 <section class="view" id="v-gear">
   <div class="card"><h2>Shoes</h2><div id="shoes"></div>
-    <div class="two" style="margin-top:12px"><input type="text" id="newShoe" placeholder="Shoe name" aria-label="New shoe name"><button class="btn" id="addShoe" style="flex:0 0 auto;padding:12px 18px">Add</button></div>
+    <label class="f">Add a pair</label><div class="chips" id="shCat"></div><div class="chips" id="shPick" style="margin-top:8px"></div>
+    <div class="two" style="margin-top:12px"><input type="text" id="newShoe" list="shList" placeholder="Or type any shoe" aria-label="New shoe name"><datalist id="shList"></datalist><button class="btn" id="addShoe" style="flex:0 0 auto;padding:12px 18px">Add</button></div>
     <small style="margin-top:8px">Shoes are flagged at 500 mi (805 km).</small></div>
+  <div class="card" id="shFind"></div>
   <div class="card" id="rem"></div>
   <div class="card" id="disp"></div>
   <div class="card" id="prof"></div>
@@ -151,7 +153,7 @@ details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-
   <div class="pv" id="pv"></div><label class="f" id="fElevL" for="fElev">Elevation gain</label><input type="number" id="fElev" inputmode="numeric" min="0" placeholder="0">
   <div id="runOnly">
     <label class="f">Continuous?</label><div class="chips" id="fCont"></div>
-    <label class="f" for="fShoe">Shoes</label><select id="fShoe"></select>
+    <label class="f">Shoes</label><div class="chips" id="fShoeC"></div><select id="fShoe" class="hide" aria-hidden="true"></select>
   </div>
   <label class="f">Legs felt</label><div class="chips" id="fLegs"></div>
   <label class="f">Breathing</label><div class="chips" id="fBr"></div>
@@ -226,10 +228,11 @@ function openSheet(id,pre){
   var s=Math.round(w?w.sec:(pre&&pre.sec)||0);$('fMin').value=s?Math.floor(s/60):'';$('fSec').value=s?s%60:'';
   $('fNote').value=w?w.note||'':'';
   $('fShoe').innerHTML=S.shoes.map(function(h){return '<option value="'+h.id+'">'+esc(h.name)+'</option>'}).join('');
-  $('fShoe').value=w&&w.shoe?w.shoe:S.shoe;
+  $('fShoe').value=w&&w.shoe&&S.shoes.some(function(h){return h.id===w.shoe})?w.shoe:S.shoe;shoeChips();
   $('sDel').classList.toggle('hide',!w);$('sDel').textContent='Delete workout';$('sDel').dataset.arm='';$('sGhost').classList.toggle('hide',!w);$('sGhost').textContent=w&&S.ghost===w.id?'Clear ghost':'Make this my ghost';
   drawChips();quick(!w);if(!$('sheet').classList.contains('on')&&!SHP){try{history.pushState({fm:'sheet'},'');SHP=1}catch(e){}}$('sheet').classList.add('on');
 }
+function shoeChips(){chips($('fShoeC'),S.shoes.map(function(h){var k=shoeKm(h.id);return[h.id,h.name+' · '+Math.round(tu(k))+' '+S.u]}),function(){return $('fShoe').value},function(v){$('fShoe').value=v})}
 function drawChips(){
   chips($('fType'),TYPES.map(function(t){return[t,t]}),function(){return F.type},function(v){F.type=v;drawChips()});
   chips($('fCont'),[['y','Yes, no walk breaks'],['n','No']],function(){return F.cont?'y':'n'},function(v){F.cont=v==='y'});
@@ -304,7 +307,7 @@ function streaks(C){
 }
 
 /* gear + backup */
-function renderGear(){renderDisp();renderProf();
+function renderGear(){renderDisp();renderProf();renderShoePick();renderShoeFind();
   var RET=500*KM;
   $('shoes').innerHTML=S.shoes.map(function(h){
     var km=0;S.w.forEach(function(w){if(w.shoe===h.id)km+=w.dist||0});
@@ -313,7 +316,47 @@ function renderGear(){renderDisp();renderProf();
   document.querySelectorAll('[data-def]').forEach(function(b){b.onclick=function(){S.shoe=b.dataset.def;save();renderGear()}});
   document.querySelectorAll('[data-rm]').forEach(function(b){b.onclick=function(){var id=b.dataset.rm,old=S.shoes.slice(),od=S.shoe,gone=S.shoes.filter(function(h){return h.id===id})[0];S.shoes=S.shoes.filter(function(h){return h.id!==id});if(S.shoe===id)S.shoe=S.shoes[0].id;save();renderGear();toast('Removed '+(gone?gone.name:'shoes'),function(){S.shoes=old;S.shoe=od;save();renderGear()})}});
 }
-$('addShoe').onclick=function(){var n=$('newShoe').value.trim();if(!n)return;S.shoes.push({id:'s'+Date.now(),name:n});$('newShoe').value='';save();renderGear()};
+var SHC=[['daily','Everyday'],['support','Support'],['fast','Faster days'],['trail','Trail'],['value','Great value']];
+var SHOES=[
+ ['Brooks Ghost','daily','Soft, smooth and forgiving. A classic first running shoe.'],['Nike Pegasus','daily','Springy all-rounder that handles easy runs and quicker ones.'],
+ ['ASICS Novablast','daily','Bouncy and fun, light for how cushioned it is.'],['Hoka Clifton','daily','Very cushioned and light, kind on tired legs.'],
+ ['Saucony Ride','daily','Balanced and reliable for every easy and long run.'],['New Balance 880','daily','Stable, durable and comfortable for lots of miles.'],
+ ['ASICS Gel-Nimbus','daily','Maximum comfort for long, slow runs.'],['Nike Vomero','daily','Plush cushioning for easy days.'],['Adidas Supernova','daily','Comfortable, supportive daily trainer.'],['Mizuno Wave Rider','daily','Firm-ish and responsive, very durable.'],
+ ['Brooks Adrenaline GTS','support','Guides your foot if it rolls inward, still soft.'],['ASICS GT-2000','support','Light support with a smooth ride.'],
+ ['Saucony Guide','support','Gentle support with plenty of cushioning.'],['Hoka Arahi','support','Support without feeling stiff, lots of cushion.'],['ASICS Gel-Kayano','support','Most supportive and plush in this list.'],
+ ['Hoka Mach','fast','Light and lively for speed sessions and parkrun.'],['Saucony Endorphin Speed','fast','Springy plate for tempo runs and race day.'],
+ ['Adidas Adizero Boston','fast','Fast but stable, good for intervals and races.'],['Nike Zoom Fly','fast','Plated trainer for quicker days.'],
+ ['Brooks Cascadia','trail','Protective and grippy on rough paths.'],['Hoka Speedgoat','trail','Cushioned with great grip for hills and trails.'],
+ ['Saucony Peregrine','trail','Light and grippy, fine on mixed paths.'],['Salomon Speedcross','trail','Deep lugs for mud and wet fields.'],['Hoka Challenger','trail','Road-to-trail shoe for parks and towpaths.'],
+ ['Kiprun KS900','value','Decathlon’s cushioned daily trainer, great value.'],['Kiprun Jogflow','value','Budget-friendly and comfy for starting out.'],['Brooks Revel','value','Cheaper all-rounder from a running brand.']];
+var SHF={where:'road',sup:'ns',cat:'daily'};
+function ownShoe(n){return S.shoes.some(function(h){return h.name.toLowerCase()===n.toLowerCase()})}
+function addShoeNamed(n){n=String(n||'').trim().slice(0,40);if(!n)return;if(ownShoe(n)){toast('You already have '+n);return}var id='s'+Date.now();S.shoes.push({id:id,name:n});if(S.shoes.length===1)S.shoe=id;save();renderGear();toast('Added '+n,function(){S.shoes=S.shoes.filter(function(h){return h.id!==id});if(S.shoe===id)S.shoe=S.shoes[0].id;save();renderGear()})}
+function shoeKm(id){var k=0;S.w.forEach(function(w){if(w.shoe===id)k+=w.dist||0});return k}
+function renderShoePick(){chips($('shCat'),SHC,function(){return SHF.cat},function(v){SHF.cat=v;renderShoePick()});
+ $('shPick').innerHTML=SHOES.filter(function(x){return x[1]===SHF.cat}).map(function(x){var own=ownShoe(x[0]);return '<button type="button" class="chip'+(own?' on':'')+'" data-add="'+esc(x[0])+'" title="'+esc(x[2])+'">'+(own?'✓ ':'+ ')+esc(x[0])+'</button>'}).join('');
+ $('shPick').querySelectorAll('[data-add]').forEach(function(b){b.onclick=function(){addShoeNamed(b.dataset.add)}});
+ $('shList').innerHTML=SHOES.map(function(x){return '<option value="'+esc(x[0])+'">'}).join('')}
+function renderShoeFind(){var c=$('shFind');if(!c)return;
+ var wk=mon(today()),km4=0,runs4=0;S.w.forEach(function(w){if(w.type==='Run'&&w.date>=addDays(wk,-28)){km4+=w.dist||0;runs4++}});
+ var P=S.pf||{},W=P.built?planWeeks():null,speed=!!(W&&W.some(function(x){return x.ss.some(function(q){return q.kind==='qual'})})),days=(P.built&&P.days)||Math.round(runs4/4);
+ var worn=S.shoes.map(function(h){return{h:h,k:shoeKm(h.id)}}).filter(function(x){return x.k>=400*KM*0.8}).sort(function(a,b){return b.k-a.k})[0];
+ var main=SHF.where==='trail'?'trail':SHF.sup==='yes'?'support':'daily',picks=SHOES.filter(function(x){return x[1]===main});
+ if(SHF.where==='both')picks=SHOES.filter(function(x){return x[0]==='Hoka Challenger'||x[0]==='Saucony Peregrine'}).concat(picks.slice(0,2));
+ picks=picks.slice(0,4);var extra=[];
+ if(speed&&days>=3&&tu(km4/4)>=(S.u==='mi'?8:13))extra=SHOES.filter(function(x){return x[1]==='fast'}).slice(0,2);
+ var h='<h2>Find a shoe for you</h2><label class="f" style="margin-top:0">Where do you run?</label><div class="chips" id="sfW"></div><label class="f">Does your foot roll inward, or have you been told you need support?</label><div class="chips" id="sfS"></div>';
+ if(worn)h+='<div class="badge warn" style="margin-top:12px"><b>Time to look for a new pair</b><small>'+esc(worn.h.name)+' has done '+Math.round(tu(worn.k))+' '+S.u+'. Most shoes last about 300 to 500 miles.</small></div>';
+ h+='<label class="f">Recommended for you</label>'+picks.map(function(x){return shoeCard(x)}).join('');
+ if(extra.length)h+='<label class="f">Add a faster pair?</label><small style="margin:-4px 0 6px">You run '+days+' times a week with speed sessions. A lighter second pair for those days saves your main shoes.</small>'+extra.map(function(x){return shoeCard(x)}).join('');
+ h+='<small style="margin-top:10px">'+(SHF.sup==='ns'?'Not sure about support? Most people do well in a neutral shoe. A running shop can watch you jog and check. ':'')+'Comfort matters most: try a few on, ideally in the afternoon, with a thumb’s width of space at the toe. Older versions of these models are often much cheaper.</small>';
+ c.innerHTML=h;
+ chips($('sfW'),[['road','Roads and pavements'],['trail','Trails and fields'],['both','A mix']],function(){return SHF.where},function(v){SHF.where=v;renderShoeFind()});
+ chips($('sfS'),[['ns','Not sure'],['no','No'],['yes','Yes, I need support']],function(){return SHF.sup},function(v){SHF.sup=v;renderShoeFind()});
+ c.querySelectorAll('[data-add]').forEach(function(b){b.onclick=function(){addShoeNamed(b.dataset.add)}})}
+function shoeCard(x){var own=ownShoe(x[0]);return '<div class="set"><span><b>'+esc(x[0])+'</b><small>'+esc(x[2])+'</small></span><button class="chip'+(own?' on':'')+'" data-add="'+esc(x[0])+'"'+(own?' disabled':'')+'>'+(own?'Added':'Add')+'</button></div>'}
+$('addShoe').onclick=function(){var n=$('newShoe').value.trim();if(!n)return;$('newShoe').value='';addShoeNamed(n)};
+$('newShoe').onkeydown=function(e){if(e.key==='Enter')$('addShoe').click()};
 function exportJson(){return JSON.stringify(S,null,1)}
 function exportCsv(){var r=['date,type,distance_km,seconds,legs,breathing,continuous,shoe,note'];
   S.w.forEach(function(w){var sh=S.shoes.filter(function(h){return h.id===w.shoe})[0];
@@ -931,7 +974,7 @@ function quick(on){var q=$('fQuick');if(!on){q.innerHTML='';return}
  $('qY').onclick=function(){$('fDate').value=addDays(today(),-1)};
  $('qL').onclick=function(){var l=S.w.slice().sort(function(a,b){return (b.ts||0)-(a.ts||0)})[0];if(!l)return;F.type=l.type;
   $('fDist').value=l.dist?+tu(l.dist).toFixed(2):'';var ls=Math.round(l.sec||0);$('fMin').value=ls?Math.floor(ls/60):'';$('fSec').value=ls?ls%60:'';
-  if(l.shoe)$('fShoe').value=l.shoe;drawChips()}}
+  if(l.shoe&&S.shoes.some(function(h){return h.id===l.shoe}))$('fShoe').value=l.shoe;shoeChips();drawChips()}}
 
 /* ---------- split bars ---------- */
 function simplify(p,n){if(!p||p.length<2)return null;if(p.length<=n)return p.map(function(q){return[+q[0].toFixed(5),+q[1].toFixed(5)]});var o=[],st=(p.length-1)/(n-1);for(var i=0;i<n;i++){var q=p[Math.round(i*st)];o.push([+q[0].toFixed(5),+q[1].toFixed(5)])}return o}
