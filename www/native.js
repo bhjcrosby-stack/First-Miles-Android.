@@ -20,7 +20,8 @@
   }
   var BG = plug('BackgroundGeolocation'), TTS = plug('TextToSpeech'), HP = plug('Haptics');
   window.FMDebug += ' · location ' + (BG ? 'ok' : 'missing') + ', voice ' + (TTS ? 'ok' : 'missing') + ', haptics ' + (HP ? 'ok' : 'missing');
-  var id = null, want = false;
+  var ids = [], want = false;
+  function clearAll() { var a = ids; ids = []; a.forEach(function (w) { try { var p = BG.removeWatcher({ id: w }); if (p && p.catch) p.catch(function () {}); } catch (e) {} }); }
 
   window.FMNative = {
     say: function (t, cb) {
@@ -45,6 +46,7 @@
     },
     hush: function () { try { if (TTS && TTS.stop) { var p = TTS.stop(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} },
     start: function (onPos, onErr, track) {
+      if (BG) clearAll();
       want = true;
       if (!BG) { onErr('The background location plugin is missing from this build.', true); return; }
       try {
@@ -68,13 +70,13 @@
           }
           if (loc) onPos(loc);
         }).then(function (wid) {
-          if (want) id = wid; else BG.removeWatcher({ id: wid });
+          if (want) ids.push(wid); else { var p = BG.removeWatcher({ id: wid }); if (p && p.catch) p.catch(function () {}); }
         }).catch(function () { onErr('Could not start background location.', true); });
       } catch (e) { onErr('Could not start background location.', true); }
     },
     stop: function () {
       want = false;
-      if (id !== null && BG) { var w = id; id = null; BG.removeWatcher({ id: w }).catch(function () {}); }
+      if (BG) clearAll();
     }
   };
 })();
