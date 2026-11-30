@@ -650,16 +650,16 @@ function recPlan(P){var keep=S.pf,dd=pfDays(P),ld=dd.indexOf(+P.lday)>=0?+P.lday
  S.pf=JSON.parse(JSON.stringify(P));S.pf.built=1;S.pf.date='';S.pf.st=mon(today());S.pf.bd=today();S.pf.lvl0=startLvl(S.pf);
  var W=null;try{W=planWeeks()}catch(e){}S.pf=keep;if(!W)return null;
  var wk=W.meta.need+2,end=addDays(addDays(mon(today()),7*(wk-1)),ld);return{weeks:wk,date:end,long:wk>16}}
-function recTxt(r){return r?'About '+r.weeks+' weeks, finishing around '+dt(r.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+(r.long?'. That’s longer than one plan, so it comes in two phases.':'.'):''}
+function recTxt(r){return r?'About '+r.weeks+' weeks, finishing around '+dt(r.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+(r.long?'. Set it as your goal date to get one plan that covers the whole build.':'.'):''}
 function planWeeks(){var P=S.pf;if(!P||!P.built)return null;
  var G=P.goal,fast=P.aim==='faster',z=zones(),dsel=pfDays(P),nd=dsel.length,lday=dsel.indexOf(+P.lday)>=0?+P.lday:dsel[nd-1];
  var tgt=z?Math.round(Math.min({2:20,5:45,10:90}[G],Math.max({2:10,5:25,10:50}[G],z.p5*1.15*G/60))):{2:15,5:35,10:70}[G];
- var top=fast?Math.min(Math.round(tgt*1.3),{2:25,5:50,10:85}[G]):tgt;
+ var top=fast?Math.min(Math.round(tgt*1.3),{2:25,5:50,10:85}[G]):tgt,TOPF=Math.min(Math.round(tgt*1.3),{2:25,5:50,10:85}[G]);
  var start=+P.lvl0||startLvl(P),td=mon(today()),t0=P.st&&P.st<=td?P.st:td,hasD=!!(P.date&&P.date>=t0);if(start>=top)start=top*.85;
  function grow(l,f){return Math.min(top,l+Math.min(f>1.2?3.5:3,Math.max(1,l*(f-1))))}
  var need=1,l0=start;while(l0<tgt&&need<80){need++;if(need%4!==0)l0=grow(l0,1.2)}
- var left=hasD?Math.max(1,Math.round((dt(mon(P.date))-dt(t0))/6048e5)+1):0,Y,rw;
- if(hasD){Y=Math.min(left,16);rw=mon(P.date)}else{Y=Math.min(Math.max(need+2,6),16);rw=addDays(t0,7*(Y-1))}
+ var left=hasD?Math.max(1,Math.round((dt(mon(P.date))-dt(t0))/6048e5)+1):0,Y,rw,spare=hasD&&!fast&&left>need+4;if(spare)top=TOPF;
+ if(hasD){Y=Math.min(left,104);rw=addDays(t0,7*(Y-1));if(Y===left)rw=mon(P.date)}else{Y=Math.min(Math.max(need+2,6),16);rw=addDays(t0,7*(Y-1))}
  var out=[],x=start,qn=0;function isLightWk(k){return !(k===Y-1&&Y>3)&&k<Y&&k%4===0}
  for(var i=1;i<=Y;i++){var ws=addDays(rw,-7*(Y-i)),tg='',ss=[],ph;
   var isTaper=i===Y-1&&Y>3,isLight=!isTaper&&i<Y&&i%4===0;
@@ -673,7 +673,7 @@ function planWeeks(){var P=S.pf;if(!P||!P.built)return null;
   if(i===Y){var gd=hasD?P.date:addDays(ws,lday),pre=dsel.map(function(d){return addDays(ws,d)}).filter(function(d){return d<gd}).slice(-2);
    pre.forEach(function(d,j){var e=sEasy(Math.min(xs,30)*.6,xs>=15&&j===pre.length-1,'Shakeout run');e.date=d;ss.push(e)});
    var g=sGoal(G,tgt,x,hasD);g.date=gd;ss.push(g)}
-  else{var q=(ph==='Build'||ph==='Peak'||(fast&&i>1))&&xs>=8&&nd>=3&&(fast||i%2===0),qd=-1;
+  else{var q=(ph==='Build'||ph==='Peak'||(fast&&i>1)||(spare&&x>=tgt))&&xs>=8&&nd>=3&&(fast||x>=tgt||i%2===0),qd=-1;
    if(light&&xs>=12){q=true}
    if(q){var bd=-1;others.forEach(function(d){var g2=Math.abs(d-lday),dd=Math.min(g2,7-g2);if(dd>bd){bd=dd;qd=d}})}
    var strides=xs>=15&&ph!=='Base',drillsUsed=false;
@@ -686,7 +686,7 @@ function planWeeks(){var P=S.pf;if(!P||!P.built)return null;
   ss.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
   ss.forEach(function(q,j){q.key=ws+':'+j;var o=(S.pov||{})[q.key];if(o&&o.skip)q.skipped=1;if(o&&o.date)q.date=o.date;else if(P.bd&&q.date<P.bd&&ws<=mon(P.bd)){q.skipped=1;q.pre=1}});
   out.push({ws:ws,ss:ss,i:i,tag:tg?' · '+tg:'',ph:ph,min:ss.reduce(function(a,q){return a+(q.skipped?0:q.min)},0)})}
- out.meta={G:G,tgt:tgt,top:top,start:start,reach:x,need:need,left:left,Y:Y,hasD:hasD,rw:rw,fast:fast,dsel:dsel,lday:lday};return out}
+ out.meta={spare:spare,G:G,tgt:tgt,top:top,start:start,reach:x,need:need,left:left,Y:Y,hasD:hasD,rw:rw,fast:fast,dsel:dsel,lday:lday};return out}
 function dl(d){var t=today();return d===t?'Today':d===addDays(t,1)?'Tomorrow':dt(d).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}
 function renderToday(){var el=$('tday'),W=planWeeks(),td=today(),mw=mon(td),h='',hero='',cw=null,nxt=null;
  var box='<div class="card" style="background:var(--run);color:var(--run-ink);border:0;margin-top:0">';
@@ -784,7 +784,7 @@ function plan(){var P=S.pf=S.pf||{goal:5,days:3,date:S.goal||'',cont:'',built:0}
  function lch(){chips($('pL'),P.dsel.map(function(i){return[String(i),DN[i]]}),function(){return String(P.lday)},function(v){P.lday=+v})}
  dch();lch();
  $('pC').oninput=function(){P.cont=$('pC').value;recUi()};$('pDate').onchange=function(){P.date=$('pDate').value;S.goal=P.date||null;recUi()};
- function recUi(){var r=recPlan(P);$('pRecT').textContent=recTxt(r)+(r&&P.date&&P.date<r.date?' Your goal date is sooner, so goal day may include walk breaks.':'');$('pRecU').classList.toggle('hide',!r||r.long||P.date===r.date);$('pRecU').onclick=function(){if(!r)return;P.date=r.date;S.goal=r.date;$('pDate').value=r.date;recUi()}}
+ function recUi(){var r=recPlan(P);$('pRecT').textContent=recTxt(r)+(r&&P.date&&P.date<r.date?' Your goal date is sooner, so goal day may include walk breaks.':'');$('pRecU').classList.toggle('hide',!r||P.date===r.date);$('pRecU').onclick=function(){if(!r)return;P.date=r.date;S.goal=r.date;$('pDate').value=r.date;recUi()}}
  recUi();
  $('pCur').oninput=function(){P.cur=parseT($('pCur').value)};$('pTt').oninput=function(){P.tt=parseT($('pTt').value)};
  if($('pDel'))$('pDel').onclick=function(){var b=$('pDel');if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to delete your plan';setTimeout(function(){if($('pDel')){b.dataset.arm='';b.textContent='Delete plan'}},4000);return}
@@ -793,13 +793,13 @@ function plan(){var P=S.pf=S.pf||{goal:5,days:3,date:S.goal||'',cont:'',built:0}
  $('pGo').onclick=function(){P.built=1;P.days=P.dsel.length;P.st=mon(today());P.bd=today();P.lvl0=startLvl(P);S.pov={};save();plan();renderToday();window.scrollTo(0,0)};
  function draw(){var W=planWeeks();if(!W){$('pOut').innerHTML='';return}var M=W.meta,G=P.goal,z=zones(),h='',f=S.u==='mi'?KM:1;
   var ph=[];W.forEach(function(w){var l=ph[ph.length-1];if(l&&l[0]===w.ph)l[1]++;else ph.push([w.ph,1])});
-  var rc=recPlan(P);if(rc&&M.hasD)h+='<small style="margin:6px 0 0">Recommended length from your level: '+recTxt(rc).replace('About','about')+'</small>';
+  var rc=recPlan(P);if(rc&&M.hasD)h+='<small style="margin:6px 0 0">Recommended length from your level: '+recTxt(rc).replace('About','about').replace(/\. Set it as your goal date.*$/,'.')+'</small>';
   h+='<div class="badge" style="margin-top:6px"><b>'+M.Y+' weeks · '+M.dsel.length+' runs a week</b><small>'+M.dsel.map(function(d){return DN[d]}).join(', ')+' · long run on '+DN[M.lday]+'</small><small style="margin-top:4px">'+ph.map(function(p){return p[0]+' '+p[1]+' wk'}).join(' → ')+'</small></div>';
   if(!M.fast)h+='<p style="margin:12px 0 4px">Your longest nonstop run grows from about '+Math.round(M.start)+' min to about '+Math.round(Math.min(M.reach,M.tgt))+' min'+(M.reach>=M.tgt?', enough to run '+G+'K without stopping.':'.')+'</p>';
   else h+='<p style="margin:12px 0 4px">Your long run builds to about '+Math.round(M.reach)+' min, with a speed session most weeks: intervals, tempo and hills in rotation.</p>';
   if(M.hasD&&M.reach<M.tgt)h+='<p class="muted"><b>Goal day will be run/walk.</b> From your level it takes about '+M.need+' weeks to run '+G+'K without stopping, and you have '+M.left+'. On the day you’ll run blocks of about '+Math.round(M.reach)+' min with short walks, which is a perfectly good way to finish.</p>';
   else if(!M.hasD&&M.need>14)h+='<p class="muted">A nonstop '+G+'K takes about '+M.need+' weeks from your level, so this is phase 1. The last week is a check-in, then rebuild the plan from your new level.</p>';
-  if(M.left>16)h+='<small>Your date is '+M.left+' weeks away. This plan covers the final 16, so keep 3 easy sessions a week until week 1 starts on '+dt(addDays(M.rw,-7*(M.Y-1))).toLocaleDateString(undefined,{day:'numeric',month:'short'})+'.</small>';
+  if(M.spare)h+='<small style="margin-top:6px">You have '+M.Y+' weeks. You should be able to run '+G+'K nonstop after about '+M.need+'. After that the plan keeps you improving with speed sessions and longer long runs until your date.</small>';if(M.left>104)h+='<small>Your date is '+M.left+' weeks away. The plan covers the final 104, so keep 3 easy runs a week until it starts.</small>';
   if(M.fast&&P.cur>0&&P.tt>0){var im=(P.cur-P.tt)/P.cur,ok=Math.min(.012*M.Y,.12),tp=mmss(Math.round(P.tt/G*f));
    h+='<div class="badge'+(im>ok*1.25||P.tt>=P.cur?' warn':' on')+'" style="margin-top:10px">'+(P.tt>=P.cur?'<b>That target isn’t faster than your current time</b><small>Pick a faster target.</small>':
     im>ok*1.25?'<b>Ambitious target</b><small>That’s '+Math.round(im*100)+'% faster in '+M.Y+' weeks. Around '+mmss(Math.round(P.cur*(1-ok)))+' is a realistic aim, so treat '+mmss(P.tt)+' as a stretch.</small>':
@@ -829,7 +829,7 @@ function onboard(){return '<div class="card" style="background:var(--run);color:
 function bindOnb(){chips($('oG'),[['2','2K'],['5','5K'],['10','10K']],function(){return String(OB.goal)},function(v){OB.goal=+v});
  chips($('oL'),[['1','Brand new'],['5','About 5 min'],['10','About 10 min'],['20','20+ min']],function(){return OB.lvl},function(v){OB.lvl=v});
  function oRec(){var dd=OB.dsel.slice().sort(),r=recPlan({goal:OB.goal,days:dd.length,dsel:dd,lday:dd[dd.length-1],aim:'finish',cont:OB.lvl});
-  $('oRec').textContent=r?'Recommended: '+recTxt(r).replace('About','about')+(OB.date&&OB.date<r.date?' Your date is sooner, so goal day may include walk breaks.':''):'';$('oRecU').classList.toggle('hide',!r||r.long||OB.date===r.date);
+  $('oRec').textContent=r?'Recommended: '+recTxt(r).replace('About','about')+(OB.date&&OB.date<r.date?' Your date is sooner, so goal day may include walk breaks.':''):'';$('oRecU').classList.toggle('hide',!r||OB.date===r.date);
   $('oRecU').onclick=function(){OB.date=r.date;$('oDate').value=r.date;oRec()}}
  function oDays(){$('oDd').innerHTML=DN.map(function(n,i){return '<button type="button" class="chip'+(OB.dsel.indexOf(i)>=0?' on':'')+'" data-i="'+i+'">'+n.charAt(0)+n.slice(1,2)+'</button>'}).join('');
   $('oDd').querySelectorAll('button').forEach(function(b){b.onclick=function(){var i=+b.dataset.i,k=OB.dsel.indexOf(i);if(k>=0){if(OB.dsel.length<=2)return;OB.dsel.splice(k,1)}else{if(OB.dsel.length>=5)return;OB.dsel.push(i)}OB.dsel.sort();OB.days=OB.dsel.length;
